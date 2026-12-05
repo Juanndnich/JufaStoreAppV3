@@ -1,0 +1,68 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'daos/investor_dao.dart';
+import 'daos/notification_dao.dart';
+import 'daos/sales_dao.dart';
+import 'daos/stock_dao.dart';
+import 'tables/app_notifications_table.dart';
+import 'tables/investors_table.dart';
+import 'tables/personal_usages_table.dart';
+import 'tables/sales_transactions_table.dart';
+import 'tables/stock_batches_table.dart';
+import 'tables/web_orders_table.dart';
+
+part 'app_database.g.dart';
+
+@DriftDatabase(
+  tables: [
+    StockBatches,
+    PersonalUsages,
+    SalesTransactions,
+    WebOrders,
+    Investors,
+    AppNotifications,
+  ],
+  daos: [StockDao, SalesDao, InvestorDao, NotificationDao],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+
+  @override
+  int get schemaVersion => 3;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(investors);
+      }
+      if (from < 3) {
+        await m.createTable(appNotifications);
+      }
+    },
+  );
+
+  static QueryExecutor _openConnection() {
+    return driftDatabase(name: 'jufa_store_v3_db');
+  }
+
+  Future<void> clearAllTables() async {
+    await transaction(() async {
+      await delete(stockBatches).go();
+      await delete(personalUsages).go();
+      await delete(salesTransactions).go();
+      await delete(webOrders).go();
+      await delete(investors).go();
+      await delete(appNotifications).go();
+    });
+  }
+}
+
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
