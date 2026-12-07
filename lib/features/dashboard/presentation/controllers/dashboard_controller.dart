@@ -30,7 +30,7 @@ final dashboardTrendDataProvider = Provider<List<TrendBarPoint>>((ref) {
 
   if (!filter.isMonthly) {
     // Daily breakdown in 7 time buckets (00-09, 09-12, 12-15, 15-18, 18-20, 20-22, 22-24)
-    const labels = ['09', '12', '15', '18', '20', '21', '22'];
+    const labels = ['09', '12', '15', '18', '20', '22', '24'];
     final sums = List<int>.filled(7, 0);
     for (final s in sales) {
       if (s.saleDate.year == filter.date.year &&
@@ -38,13 +38,13 @@ final dashboardTrendDataProvider = Provider<List<TrendBarPoint>>((ref) {
           s.saleDate.day == filter.date.day) {
         final h = s.saleDate.hour;
         final idx =
-            h < 10
+            h < 9
                 ? 0
-                : h < 13
+                : h < 12
                 ? 1
-                : h < 16
+                : h < 15
                 ? 2
-                : h < 19
+                : h < 18
                 ? 3
                 : h < 20
                 ? 4

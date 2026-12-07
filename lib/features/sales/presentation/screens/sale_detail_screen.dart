@@ -175,11 +175,13 @@ class SaleDetailScreen extends ConsumerWidget {
                       context,
                       title: 'Hapus Riwayat Transaksi?',
                       message:
-                          'Transaksi ${sale.productName} akan dihapus dari riwayat penjualan.',
+                          type == SaleType.robux
+                              ? 'Transaksi ${sale.productName} akan dihapus dari riwayat. Catatan: stock Robux yang sudah terpotong tidak otomatis dikembalikan.'
+                              : 'Transaksi ${sale.productName} akan dihapus dari riwayat penjualan.',
                       tone: AlertTone.danger,
                       confirmLabel: 'Ya, Hapus',
                     );
-                    if (!ok) return;
+                    if (!ok || !context.mounted) return;
                     await ref.read(salesRepositoryProvider).deleteSale(sale.id);
                     if (context.mounted) context.pop();
                   },

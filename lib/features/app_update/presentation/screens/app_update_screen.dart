@@ -33,7 +33,7 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
     final release = state.latestRelease;
 
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),

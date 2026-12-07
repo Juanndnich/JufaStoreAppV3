@@ -163,7 +163,9 @@ class SalesTrendChartCard extends StatelessWidget {
                       final p = points[i];
                       final isPeak = i == peakIndex;
                       final targetY =
-                          p.amount > 0 ? p.amount.toDouble() : maxY * 0.08;
+                          maxVal == 0
+                              ? maxY * 0.06
+                              : p.amount.toDouble();
                       final animatedY = targetY * progress;
                       return BarChartGroupData(
                         x: i,

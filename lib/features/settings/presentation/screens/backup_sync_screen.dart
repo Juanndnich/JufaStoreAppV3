@@ -5,11 +5,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/theme/theme_controller.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
 import '../../../../core/widgets/micro_badge.dart';
 import '../../../../core/widgets/surface_card.dart';
+import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
+import '../../../onboarding/presentation/controllers/onboarding_controller.dart';
 import '../../../sales/presentation/controllers/sales_controller.dart';
 import '../../../stock/presentation/controllers/stock_controller.dart';
 import '../../data/backup_restore_service.dart';
@@ -60,18 +63,25 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
       tone: AlertTone.warning,
       confirmLabel: 'Pilih File Backup',
     );
-    if (!confirm) return;
+    if (!confirm || !mounted) return;
 
     setState(() => _busy = true);
     try {
       final restored =
           await ref.read(backupRestoreServiceProvider).importBackupFromFile();
       if (!mounted || !restored) return;
+      final prefs = ref.read(preferencesServiceProvider);
+      ref.read(dashboardSellRateProvider.notifier).state = prefs.sellRate;
+      ref.read(profileNameProvider.notifier).state = prefs.profileName;
+      ref.read(gamepassTaxEnabledProvider.notifier).state =
+          prefs.isGamepassTaxEnabled;
+      ref.invalidate(appAppearanceProvider);
+
       await DarkAlertDialog.showMessage(
         context,
         title: 'Data Berhasil Dipulihkan!',
         message:
-            'Seluruh stock & riwayat transaksi dari file backup telah dimuat.',
+            'Seluruh stock, investor, notifikasi, & riwayat transaksi dari file backup telah dimuat.',
         tone: AlertTone.success,
       );
     } catch (e) {
@@ -95,13 +105,17 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
     final autoSync = ref.watch(autoSyncEnabledProvider);
     final wifiOnly = ref.watch(wifiOnlySyncProvider);
 
-    final lastBackupLabel =
+    final parsedBackupDate =
         prefs.lastBackupIso.isEmpty
+            ? null
+            : DateTime.tryParse(prefs.lastBackupIso);
+    final lastBackupLabel =
+        parsedBackupDate == null
             ? 'Belum ada'
-            : DateFormatter.shortDayMonth(DateTime.parse(prefs.lastBackupIso));
+            : DateFormatter.shortDayMonth(parsedBackupDate);
 
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),

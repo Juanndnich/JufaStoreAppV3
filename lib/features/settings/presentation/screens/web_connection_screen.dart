@@ -85,9 +85,20 @@ class _WebConnectionScreenState extends ConsumerState<WebConnectionScreen> {
     setState(() => _testing = true);
     try {
       final url = raw.startsWith('http') ? raw : 'https://$raw';
-      await Dio().get<dynamic>(
+      final pairing = _pairingCtrl.text.trim();
+      await Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 6),
+          receiveTimeout: const Duration(seconds: 6),
+        ),
+      ).get<dynamic>(
         url,
-        options: Options(receiveTimeout: const Duration(seconds: 6)),
+        options: Options(
+          headers:
+              pairing.isNotEmpty
+                  ? {'X-Pairing-Code': pairing, 'Accept': 'application/json'}
+                  : {'Accept': 'application/json'},
+        ),
       );
       if (!mounted) return;
       await DarkAlertDialog.showMessage(
@@ -115,7 +126,7 @@ class _WebConnectionScreenState extends ConsumerState<WebConnectionScreen> {
     final prefs = ref.watch(preferencesServiceProvider);
 
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
@@ -273,21 +284,30 @@ class _WebConnectionScreenState extends ConsumerState<WebConnectionScreen> {
                     title: 'Notifikasi Pesanan Web',
                     subtitle: 'Bunyi & pop-up saat ada order masuk',
                     value: _webOrderNotif,
-                    onChanged: (v) => setState(() => _webOrderNotif = v),
+                    onChanged: (v) async {
+                      setState(() => _webOrderNotif = v);
+                      await prefs.setWebOrderNotifEnabled(v);
+                    },
                   ),
                   const SizedBox(height: 8),
                   _OptSwitch(
                     title: 'Potong Stock saat Selesai',
                     subtitle: 'Kurangi Robux setelah klik Selesai',
                     value: _autoDeduct,
-                    onChanged: (v) => setState(() => _autoDeduct = v),
+                    onChanged: (v) async {
+                      setState(() => _autoDeduct = v);
+                      await prefs.setAutoDeductWebStock(v);
+                    },
                   ),
                   const SizedBox(height: 8),
                   _OptSwitch(
                     title: 'Sinkron Sisa Stock ke Web',
                     subtitle: 'Update status ketersediaan di website',
                     value: _syncStock,
-                    onChanged: (v) => setState(() => _syncStock = v),
+                    onChanged: (v) async {
+                      setState(() => _syncStock = v);
+                      await prefs.setSyncStockToWeb(v);
+                    },
                   ),
                 ],
               ),

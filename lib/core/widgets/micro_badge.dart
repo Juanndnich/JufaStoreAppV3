@@ -16,14 +16,33 @@ class MicroBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isLight = theme.brightness == Brightness.light;
+    final accent = theme.colorScheme.primary;
     final (bg, fg) = switch (tone) {
-      MicroBadgeTone.lime => (AppColors.badgeLimeBg, AppColors.accentLime),
-      MicroBadgeTone.warning => (AppColors.warningBg, AppColors.warningText),
-      MicroBadgeTone.danger => (AppColors.dangerBg, AppColors.dangerText),
-      MicroBadgeTone.info => (AppColors.infoBg, AppColors.infoText),
+      MicroBadgeTone.lime => (
+        accent.withValues(alpha: isLight ? 0.18 : 0.14),
+        isLight && accent.computeLuminance() > 0.65
+            ? const Color(0xFF3F6212)
+            : accent,
+      ),
+      MicroBadgeTone.warning => (
+        AppColors.warningBg,
+        isLight ? const Color(0xFFB45309) : AppColors.warningText,
+      ),
+      MicroBadgeTone.danger => (
+        AppColors.dangerBg,
+        isLight ? const Color(0xFFB91C1C) : AppColors.dangerText,
+      ),
+      MicroBadgeTone.info => (
+        AppColors.infoBg,
+        isLight ? const Color(0xFF0369A1) : AppColors.infoText,
+      ),
       MicroBadgeTone.neutral => (
-        AppColors.neutralBadgeBg,
-        AppColors.textSecondary,
+        isLight
+            ? theme.colorScheme.onSurface.withValues(alpha: 0.07)
+            : AppColors.neutralBadgeBg,
+        isLight ? const Color(0xFF4B5563) : AppColors.textSecondary,
       ),
     };
 

@@ -33,7 +33,7 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
     super.initState();
     final savedRate = ref.read(dashboardSellRateProvider);
     if (savedRate > 0) {
-      _rateCtrl.text = savedRate.round().toString();
+      _rateCtrl.text = CurrencyFormatter.rateNumber(savedRate);
     }
   }
 
@@ -56,12 +56,14 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final savedSellRate = ref.watch(dashboardSellRateProvider);
-    if (!_rateManuallyEdited &&
-        savedSellRate > 0 &&
-        _rateCtrl.text.trim().isEmpty) {
-      _rateCtrl.text = savedSellRate.round().toString();
-    }
+    ref.listen<double>(dashboardSellRateProvider, (_, nextRate) {
+      if (!_rateManuallyEdited && nextRate > 0) {
+        final formatted = CurrencyFormatter.rateNumber(nextRate);
+        if (_rateCtrl.text != formatted) {
+          _rateCtrl.text = formatted;
+        }
+      }
+    });
 
     final effectiveRate = CurrencyFormatter.parseDouble(_rateCtrl.text);
     final avgBuyRate = ref.watch(activeAverageBuyRateProvider);
@@ -272,7 +274,19 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
                     );
                     return;
                   }
-                  await CalculatorConfirmSheet.show(context, result);
+                  final saved = await CalculatorConfirmSheet.show(
+                    context,
+                    result,
+                  );
+                  if (saved == true && context.mounted) {
+                    await DarkAlertDialog.showMessage(
+                      context,
+                      title: 'Penjualan Tercatat!',
+                      message:
+                          '${CurrencyFormatter.robux(result.grossRobuxWithTax)} berhasil masuk riwayat penjualan & memotong stock aktif.',
+                      tone: AlertTone.success,
+                    );
+                  }
                 },
               ),
             ],

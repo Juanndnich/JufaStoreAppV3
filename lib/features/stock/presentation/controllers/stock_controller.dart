@@ -38,11 +38,13 @@ final activeAverageBuyRateProvider = Provider<double>((ref) {
   return totalValue / totalRobux;
 });
 
-/// Unpaid loan batches sorted by nearest due date.
+/// Unpaid loan batches (both active and depleted) sorted by nearest due date.
 final unpaidLoanBatchesProvider = Provider<List<StockBatche>>((ref) {
-  final batches = ref.watch(activeStockBatchesProvider).valueOrNull ?? [];
+  final active = ref.watch(activeStockBatchesProvider).valueOrNull ?? [];
+  final completed = ref.watch(completedStockBatchesProvider).valueOrNull ?? [];
+  final allBatches = [...active, ...completed];
   final unpaid =
-      batches
+      allBatches
           .where((b) => !b.isLoanPaid && b.loanAmount > 0 && b.dueDate != null)
           .toList();
   unpaid.sort((a, b) => a.dueDate!.compareTo(b.dueDate!));

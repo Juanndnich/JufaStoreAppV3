@@ -19,7 +19,7 @@ class WebOrdersListScreen extends ConsumerWidget {
     final orders = ref.watch(allWebOrdersProvider).valueOrNull ?? [];
 
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),

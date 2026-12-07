@@ -26,7 +26,19 @@ class AppReleaseModel {
   List<String> get changelogLines {
     return releaseNotes
         .split('\n')
-        .map((line) => line.replaceFirst(RegExp(r'^[-*+•]\s*'), '').trim())
+        .map((raw) {
+          var line = raw.trim();
+          // Skip auto-generated GitHub boilerplate headings / compare links
+          if (line.startsWith('## ') ||
+              line.startsWith('# ') ||
+              line.toLowerCase().startsWith('**full changelog**') ||
+              line.toLowerCase() == "what's changed") {
+            return '';
+          }
+          line = line.replaceFirst(RegExp(r'^[-*+•]\s*'), '');
+          line = line.replaceAll('**', '').replaceAll('`', '').trim();
+          return line;
+        })
         .where((line) => line.isNotEmpty)
         .toList();
   }

@@ -46,7 +46,20 @@ class _AddInvestorScreenState extends ConsumerState<AddInvestorScreen> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
-    if (picked != null) setState(() => onSelected(picked));
+    if (picked != null && mounted) setState(() => onSelected(picked));
+  }
+
+  double _extractSharePercent(String raw) {
+    final pctMatch = RegExp(r'(\d+(?:[.,]\d+)?)\s*%').firstMatch(raw);
+    if (pctMatch != null) {
+      return CurrencyFormatter.parseDouble(pctMatch.group(1) ?? '');
+    }
+    final firstNum = RegExp(r'\d+(?:[.,]\d+)?').firstMatch(raw);
+    if (firstNum != null) {
+      final parsed = CurrencyFormatter.parseDouble(firstNum.group(0) ?? '');
+      if (parsed > 0 && parsed <= 100) return parsed;
+    }
+    return 0;
   }
 
   Future<void> _save() async {
@@ -63,7 +76,26 @@ class _AddInvestorScreenState extends ConsumerState<AddInvestorScreen> {
       return;
     }
 
-    final pct = CurrencyFormatter.parseDouble(shareRaw);
+    if (_targetDate != null) {
+      final joinDay = DateTime(_joinDate.year, _joinDate.month, _joinDate.day);
+      final targetDay = DateTime(
+        _targetDate!.year,
+        _targetDate!.month,
+        _targetDate!.day,
+      );
+      if (targetDay.isBefore(joinDay)) {
+        await DarkAlertDialog.showMessage(
+          context,
+          title: 'Target Pengembalian Tidak Valid',
+          message:
+              'Tanggal target pengembalian tidak boleh lebih awal dari tanggal masuk modal.',
+          tone: AlertTone.warning,
+        );
+        return;
+      }
+    }
+
+    final pct = _extractSharePercent(shareRaw);
     setState(() => _saving = true);
     try {
       await ref
@@ -86,6 +118,14 @@ class _AddInvestorScreenState extends ConsumerState<AddInvestorScreen> {
         tone: AlertTone.success,
       );
       if (mounted) context.pop();
+    } catch (e) {
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Gagal Menyimpan Investor',
+        message: 'Terjadi kesalahan saat menyimpan data: $e',
+        tone: AlertTone.danger,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -30,6 +30,12 @@ class _SurfaceCardState extends State<SurfaceCard> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isLight = theme.brightness == Brightness.light;
+    final defaultBg = isLight ? theme.colorScheme.surface : AppColors.bgCard;
+    final effectiveBorder =
+        widget.borderColor ?? (isLight ? theme.colorScheme.outline : null);
+
     final card = AnimatedScale(
       scale: _pressed ? 0.975 : 1.0,
       duration: AppMotion.microPress,
@@ -37,11 +43,11 @@ class _SurfaceCardState extends State<SurfaceCard> {
       child: Container(
         padding: widget.padding,
         decoration: BoxDecoration(
-          color: widget.backgroundColor ?? AppColors.bgCard,
+          color: widget.backgroundColor ?? defaultBg,
           borderRadius: BorderRadius.circular(widget.borderRadius),
           border:
-              widget.borderColor != null
-                  ? Border.all(color: widget.borderColor!, width: 1)
+              effectiveBorder != null
+                  ? Border.all(color: effectiveBorder, width: 1)
                   : null,
         ),
         child: widget.child,

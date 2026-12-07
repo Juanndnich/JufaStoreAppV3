@@ -74,7 +74,9 @@ class ProfitLineChartCard extends StatelessWidget {
 
     final totalProfit = values.fold<double>(0, (a, b) => a + b).round();
     final maxVal = values.fold<double>(0, (a, b) => b > a ? b : a);
+    final minVal = values.fold<double>(0, (a, b) => b < a ? b : a);
     final maxY = maxVal > 0 ? maxVal * 1.25 : 100.0;
+    final minY = minVal < 0 ? minVal * 1.25 : 0.0;
     final lastIdx = labels.length - 1;
 
     return SurfaceCard(
@@ -105,10 +107,17 @@ class ProfitLineChartCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               MicroBadge(
-                label: totalProfit > 0 ? badgeLabel : 'Rp 0',
+                label:
+                    totalProfit > 0
+                        ? badgeLabel
+                        : totalProfit < 0
+                        ? 'Rugi'
+                        : 'Rp 0',
                 tone:
                     totalProfit > 0
                         ? MicroBadgeTone.lime
+                        : totalProfit < 0
+                        ? MicroBadgeTone.danger
                         : MicroBadgeTone.neutral,
               ),
             ],
@@ -128,7 +137,7 @@ class ProfitLineChartCard extends StatelessWidget {
                   values.length,
                   (i) => FlSpot(
                     i.toDouble(),
-                    (values[i].clamp(0, maxY)) * progress,
+                    (values[i].clamp(minY, maxY)) * progress,
                   ),
                 );
 
@@ -136,7 +145,7 @@ class ProfitLineChartCard extends StatelessWidget {
                   LineChartData(
                     minX: 0,
                     maxX: lastIdx.toDouble(),
-                    minY: 0,
+                    minY: minY,
                     maxY: maxY,
                     gridData: const FlGridData(show: false),
                     borderData: FlBorderData(show: false),
@@ -186,6 +195,7 @@ class ProfitLineChartCard extends StatelessWidget {
                       LineChartBarData(
                         spots: spots,
                         isCurved: true,
+                        preventCurveOverShooting: true,
                         curveSmoothness: 0.35,
                         color: AppColors.accentLime,
                         barWidth: 2.6,

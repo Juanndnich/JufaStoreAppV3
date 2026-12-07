@@ -68,14 +68,15 @@ class MoreMenuScreen extends ConsumerWidget {
         highlight: webEnabled,
         onTap: () => context.push(AppRoutes.webConnection),
       ),
-      _MenuGridItem(
-        icon: LucideIcons.bell,
-        title: 'Pesanan Web',
-        subtitle: 'Order masuk web',
-        badge: pendingOrders.isNotEmpty ? '${pendingOrders.length}' : null,
-        highlight: pendingOrders.isNotEmpty,
-        onTap: () => context.push(AppRoutes.webOrders),
-      ),
+      if (webEnabled)
+        _MenuGridItem(
+          icon: LucideIcons.bell,
+          title: 'Pesanan Web',
+          subtitle: 'Order masuk web',
+          badge: pendingOrders.isNotEmpty ? '${pendingOrders.length}' : null,
+          highlight: pendingOrders.isNotEmpty,
+          onTap: () => context.push(AppRoutes.webOrders),
+        ),
       _MenuGridItem(
         icon: LucideIcons.download,
         title: 'Cek Pembaruan',

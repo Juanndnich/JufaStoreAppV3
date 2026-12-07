@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -19,14 +20,49 @@ class WebOrderDetailScreen extends ConsumerWidget {
 
   final int orderId;
 
-  Future<void> _openWhatsApp(String phone, String orderCode) async {
+  Future<void> _openWhatsApp(
+    BuildContext context,
+    String phone,
+    String orderCode,
+  ) async {
     final clean = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (clean.isEmpty) {
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Nomor WhatsApp Kosong',
+        message: 'Pesanan ini tidak memiliki nomor WhatsApp pelanggan.',
+        tone: AlertTone.warning,
+      );
+      return;
+    }
     final normalized =
         clean.startsWith('0') ? '62${clean.substring(1)}' : clean;
     final uri = Uri.parse(
       'https://wa.me/$normalized?text=${Uri.encodeComponent('Halo, ini admin Jufa Store terkait pesanan $orderCode.')}',
     );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        await DarkAlertDialog.showMessage(
+          context,
+          title: 'Gagal Membuka WhatsApp',
+          message: 'Pastikan aplikasi WhatsApp terpasang di HP ini.',
+          tone: AlertTone.warning,
+        );
+      }
+    } catch (_) {
+      if (context.mounted) {
+        await DarkAlertDialog.showMessage(
+          context,
+          title: 'Gagal Membuka WhatsApp',
+          message: 'Tidak dapat membuka tautan WhatsApp saat ini.',
+          tone: AlertTone.warning,
+        );
+      }
+    }
   }
 
   @override
@@ -34,7 +70,7 @@ class WebOrderDetailScreen extends ConsumerWidget {
     final orderAsync = ref.watch(webOrderByIdProvider(orderId));
 
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
@@ -126,8 +162,11 @@ class WebOrderDetailScreen extends ConsumerWidget {
                     style: AppTypography.bodyMedium,
                   ),
                   onPressed:
-                      () =>
-                          _openWhatsApp(order.whatsappNumber, order.orderCode),
+                      () => _openWhatsApp(
+                        context,
+                        order.whatsappNumber,
+                        order.orderCode,
+                      ),
                 ),
               ),
               if (!isDone) ...[
@@ -135,15 +174,21 @@ class WebOrderDetailScreen extends ConsumerWidget {
                 PrimaryLimeButton(
                   label: 'Diproses & Selesai',
                   onPressed: () async {
+                    final willDeduct =
+                        order.orderType == 'robux' &&
+                        (order.robuxAmount ?? 0) > 0 &&
+                        ref.read(preferencesServiceProvider).isAutoDeductWebStock;
                     final ok = await DarkAlertDialog.showConfirm(
                       context,
                       title: 'Selesaikan Pesanan?',
                       message:
-                          'Pesanan akan ditandai selesai, dicatat ke riwayat, dan stock Robux akan terpotong otomatis.',
+                          willDeduct
+                              ? 'Pesanan akan ditandai selesai, dicatat ke riwayat, dan stock Robux akan terpotong otomatis.'
+                              : 'Pesanan akan ditandai selesai dan dicatat ke riwayat penjualan.',
                       tone: AlertTone.warning,
                       confirmLabel: 'Ya, Selesaikan',
                     );
-                    if (!ok) return;
+                    if (!ok || !context.mounted) return;
                     try {
                       await ref
                           .read(webOrdersRepositoryProvider)

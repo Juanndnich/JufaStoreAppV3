@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -13,6 +12,7 @@ import '../../../../core/utils/ui_feedback.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
 import '../../../../core/widgets/primary_lime_button.dart';
 import '../../../../core/widgets/surface_card.dart';
+import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../../../stock/presentation/controllers/stock_controller.dart';
 import '../../data/sales_repository.dart';
 
@@ -55,14 +55,25 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
-    if (picked != null) {
-      setState(() => _saleDate = picked);
+    if (picked != null && mounted) {
+      final now = DateTime.now();
+      setState(
+        () =>
+            _saleDate = DateTime(
+              picked.year,
+              picked.month,
+              picked.day,
+              now.hour,
+              now.minute,
+              now.second,
+            ),
+      );
     }
   }
 
   Future<void> _saveRobuxSale() async {
     final qty = CurrencyFormatter.parseInt(_robuxQtyCtrl.text);
-    final sellRate = ref.read(preferencesServiceProvider).sellRate;
+    final sellRate = ref.read(dashboardSellRateProvider);
 
     if (qty <= 0) {
       await DarkAlertDialog.showMessage(
@@ -96,9 +107,10 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
             saleDate: _saleDate,
             robloxUsername: _robloxUserCtrl.text,
           );
+      if (!mounted) return;
       _robloxUserCtrl.clear();
       _robuxQtyCtrl.clear();
-      if (!mounted) return;
+      setState(() => _saleDate = DateTime.now());
       await DarkAlertDialog.showMessage(
         context,
         title: 'Transaksi Berhasil Disimpan!',
@@ -144,16 +156,25 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
             totalPrice: nominal,
             saleDate: _saleDate,
           );
+      if (!mounted) return;
       _appNameCtrl.clear();
       _durationCtrl.clear();
       _nominalCtrl.clear();
-      if (!mounted) return;
+      setState(() => _saleDate = DateTime.now());
       await DarkAlertDialog.showMessage(
         context,
         title: 'Penjualan App Premium Tercatat!',
         message:
             '$appName ($duration) sebesar ${CurrencyFormatter.rupiah(nominal)} berhasil masuk ke riwayat penjualan.',
         tone: AlertTone.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Gagal Menyimpan Penjualan',
+        message: e.toString().replaceFirst('Bad state: ', ''),
+        tone: AlertTone.danger,
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -162,11 +183,29 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final sellRate = ref.watch(preferencesServiceProvider).sellRate;
-    final avgBuyRate = ref.watch(activeAverageBuyRateProvider);
+    final sellRate = ref.watch(dashboardSellRateProvider);
+    final activeBatches =
+        ref.watch(activeStockBatchesProvider).valueOrNull ?? [];
     final qty = CurrencyFormatter.parseInt(_robuxQtyCtrl.text);
     final estPrice = (qty * sellRate).round();
-    final estCost = (qty * avgBuyRate).round();
+
+    int estCost = 0;
+    if (qty > 0 && activeBatches.isNotEmpty) {
+      int rem = qty;
+      double fifoCost = 0;
+      double lastRate = activeBatches.last.buyRate;
+      for (final b in activeBatches) {
+        if (rem <= 0) break;
+        final take = rem <= b.remainingRobux ? rem : b.remainingRobux;
+        fifoCost += take * b.buyRate;
+        rem -= take;
+        lastRate = b.buyRate;
+      }
+      if (rem > 0) {
+        fifoCost += rem * lastRate;
+      }
+      estCost = fifoCost.round();
+    }
     final estProfit = estPrice - estCost;
 
     return Scaffold(

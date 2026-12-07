@@ -27,6 +27,7 @@ class _SeamlessBannerBackgroundState
     extends ConsumerState<SeamlessBannerBackground> {
   VideoPlayerController? _videoCtrl;
   String _loadedPath = '';
+  late final AppLifecycleListener _lifecycleListener;
 
   bool _isVideo(String path) {
     final lower = path.toLowerCase();
@@ -34,6 +35,39 @@ class _SeamlessBannerBackgroundState
         lower.endsWith('.mov') ||
         lower.endsWith('.webm') ||
         lower.endsWith('.mkv');
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycleListener = AppLifecycleListener(
+      onPause: () => _videoCtrl?.pause(),
+      onResume: () {
+        final ctrl = _videoCtrl;
+        if (ctrl != null && ctrl.value.isInitialized) {
+          ctrl.play();
+        }
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _syncFromState(ref.read(appAppearanceProvider));
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant SeamlessBannerBackground oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.forceShow != widget.forceShow) {
+      _syncFromState(ref.read(appAppearanceProvider));
+    }
+  }
+
+  void _syncFromState(AppAppearanceState appearance) {
+    final shouldShow =
+        appearance.hasBannerFile &&
+        (widget.forceShow || appearance.bannerGlobalEnabled);
+    _syncVideoController(shouldShow ? appearance.bannerPath : '');
   }
 
   Future<void> _syncVideoController(String path) async {
@@ -55,8 +89,9 @@ class _SeamlessBannerBackgroundState
       return;
     }
 
+    VideoPlayerController? ctrl;
     try {
-      final ctrl = VideoPlayerController.file(file);
+      ctrl = VideoPlayerController.file(file);
       await ctrl.initialize();
       await ctrl.setLooping(true);
       await ctrl.setVolume(0);
@@ -67,28 +102,28 @@ class _SeamlessBannerBackgroundState
         await ctrl.dispose();
       }
     } catch (_) {
+      await ctrl?.dispose();
       if (mounted) setState(() {});
     }
   }
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     _videoCtrl?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AppAppearanceState>(appAppearanceProvider, (_, next) {
+      _syncFromState(next);
+    });
+
     final appearance = ref.watch(appAppearanceProvider);
     final shouldShow =
         appearance.hasBannerFile &&
         (widget.forceShow || appearance.bannerGlobalEnabled);
-
-    if (shouldShow) {
-      _syncVideoController(appearance.bannerPath);
-    } else if (_loadedPath.isNotEmpty) {
-      _syncVideoController('');
-    }
 
     final scaffoldBg = Theme.of(context).scaffoldBackgroundColor;
 
@@ -109,7 +144,7 @@ class _SeamlessBannerBackgroundState
                   // Darkness overlay controlled by user slider for text legibility
                   ColoredBox(
                     color: scaffoldBg.withValues(
-                      alpha: appearance.bannerOverlayOpacity,
+                      alpha: appearance.bannerOverlayOpacity.clamp(0.2, 0.9),
                     ),
                   ),
                   // Seamless vertical fade straight into scaffold background
@@ -161,7 +196,10 @@ class _SeamlessBannerBackgroundState
   Widget _buildMediaLayer(String path) {
     if (_isVideo(path)) {
       final ctrl = _videoCtrl;
-      if (ctrl != null && ctrl.value.isInitialized) {
+      if (ctrl != null &&
+          ctrl.value.isInitialized &&
+          ctrl.value.size.width > 0 &&
+          ctrl.value.size.height > 0) {
         return FittedBox(
           fit: BoxFit.cover,
           clipBehavior: Clip.hardEdge,
@@ -175,10 +213,8 @@ class _SeamlessBannerBackgroundState
       return const SizedBox.shrink();
     }
 
-    final file = File(path);
-    if (!file.existsSync()) return const SizedBox.shrink();
     return Image.file(
-      file,
+      File(path),
       fit: BoxFit.cover,
       gaplessPlayback: true,
       errorBuilder: (_, __, ___) => const SizedBox.shrink(),

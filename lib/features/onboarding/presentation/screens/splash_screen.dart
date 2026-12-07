@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/local_notification_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -39,12 +40,26 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       return;
     }
 
+    final launchPayload =
+        LocalNotificationService.instance.consumePendingLaunchPayload();
+    if (launchPayload == AppRoutes.appUpdate) {
+      ref.read(pendingRouteAfterUnlockProvider.notifier).state =
+          AppRoutes.appUpdate;
+    }
+
     if (auth.isPinLockEnabled) {
       ref.read(sessionLockedProvider.notifier).lock();
       context.go(AppRoutes.pinLock);
     } else {
       ref.read(sessionLockedProvider.notifier).unlock();
       context.go(AppRoutes.home);
+      final pending = ref.read(pendingRouteAfterUnlockProvider);
+      if (pending != null) {
+        ref.read(pendingRouteAfterUnlockProvider.notifier).state = null;
+        Future.microtask(() {
+          if (mounted) context.push(pending);
+        });
+      }
     }
   }
 

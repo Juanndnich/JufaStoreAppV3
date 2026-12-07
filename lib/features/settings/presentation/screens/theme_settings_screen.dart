@@ -205,9 +205,11 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Aktifkan Tema Gradasi (2 Warna)',
-                          style: AppTypography.bodyMedium,
+                        const Expanded(
+                          child: Text(
+                            'Aktifkan Tema Gradasi (2 Warna)',
+                            style: AppTypography.bodyMedium,
+                          ),
                         ),
                         Switch(
                           value: appearance.gradientEnabled,
@@ -295,10 +297,13 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                     alignment: Alignment.center,
                     child: Text(
                       appearance.gradientEnabled
-                          ? 'Preview: ${_hex1Ctrl.text.toUpperCase()} → ${_hex2Ctrl.text.toUpperCase()}'
-                          : 'Preview Warna: ${_hex1Ctrl.text.toUpperCase()}',
+                          ? 'Preview: ${_hex1Ctrl.text.trim().toUpperCase()} → ${_hex2Ctrl.text.trim().toUpperCase()}'
+                          : 'Preview Warna: ${_hex1Ctrl.text.trim().toUpperCase()}',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.textOnLime,
+                        color:
+                            previewC1.computeLuminance() > 0.45
+                                ? AppColors.textOnLime
+                                : Colors.white,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -329,9 +334,11 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
-                          'Menyatu di Semua Halaman',
-                          style: AppTypography.bodyMedium,
+                        const Expanded(
+                          child: Text(
+                            'Menyatu di Semua Halaman',
+                            style: AppTypography.bodyMedium,
+                          ),
                         ),
                         Switch(
                           value: appearance.bannerGlobalEnabled,
@@ -344,20 +351,22 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Kegelapan Overlay (Agar Teks Jelas)',
-                        style: AppTypography.micro,
+                      const Expanded(
+                        child: Text(
+                          'Kegelapan Overlay (Agar Teks Jelas)',
+                          style: AppTypography.micro,
+                        ),
                       ),
                       Text(
-                        '${(appearance.bannerOverlayOpacity * 100).round()}%',
+                        '${(appearance.bannerOverlayOpacity.clamp(0.2, 0.9) * 100).round()}%',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.accentLime,
+                          color: appearance.accentColor1,
                         ),
                       ),
                     ],
                   ),
                   Slider(
-                    value: appearance.bannerOverlayOpacity,
+                    value: appearance.bannerOverlayOpacity.clamp(0.2, 0.9),
                     min: 0.2,
                     max: 0.9,
                     activeColor: appearance.accentColor1,
@@ -391,6 +400,9 @@ class _ModePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final accent = Theme.of(context).colorScheme.primary;
+    final fg =
+        accent.computeLuminance() > 0.45 ? AppColors.textOnLime : Colors.white;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -398,14 +410,14 @@ class _ModePill extends StatelessWidget {
           duration: AppMotion.microPress,
           height: 36,
           decoration: BoxDecoration(
-            color: selected ? AppColors.accentLime : Colors.transparent,
+            color: selected ? accent : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: AppTypography.micro.copyWith(
-              color: selected ? AppColors.textOnLime : AppColors.textSecondary,
+              color: selected ? fg : AppColors.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),

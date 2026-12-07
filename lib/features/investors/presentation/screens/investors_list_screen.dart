@@ -156,15 +156,28 @@ class InvestorsListScreen extends ConsumerWidget {
                 final idx = entry.key;
                 final inv = entry.value;
                 final due = inv.targetReturnDate;
+                final now = DateTime.now();
+                final today = DateTime(now.year, now.month, now.day);
+                final dueDay =
+                    due != null ? DateTime(due.year, due.month, due.day) : null;
+                final daysLeft = dueDay?.difference(today).inDays;
+                final isOverdue =
+                    !inv.isReturned && daysLeft != null && daysLeft < 0;
                 final isNearDue =
                     !inv.isReturned &&
-                    due != null &&
-                    due.difference(DateTime.now()).inDays <= 7;
+                    daysLeft != null &&
+                    daysLeft >= 0 &&
+                    daysLeft <= 7;
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: SurfaceCard(
-                        borderColor: isNearDue ? AppColors.warningBorder : null,
+                        borderColor:
+                            isOverdue
+                                ? AppColors.dangerBorder
+                                : isNearDue
+                                ? AppColors.warningBorder
+                                : null,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -191,12 +204,16 @@ class InvestorsListScreen extends ConsumerWidget {
                                   label:
                                       inv.isReturned
                                           ? 'Lunas'
+                                          : isOverdue
+                                          ? 'Terlambat'
                                           : isNearDue
                                           ? 'Segera Tempo'
                                           : 'Aktif',
                                   tone:
                                       inv.isReturned
                                           ? MicroBadgeTone.neutral
+                                          : isOverdue
+                                          ? MicroBadgeTone.danger
                                           : isNearDue
                                           ? MicroBadgeTone.warning
                                           : MicroBadgeTone.lime,
@@ -280,7 +297,7 @@ class InvestorsListScreen extends ConsumerWidget {
                                                 tone: AlertTone.warning,
                                                 confirmLabel: 'Ya, Lunas',
                                               );
-                                          if (!ok) return;
+                                          if (!ok || !context.mounted) return;
                                           await ref
                                               .read(investorRepositoryProvider)
                                               .markReturned(inv.id);
@@ -319,7 +336,7 @@ class InvestorsListScreen extends ConsumerWidget {
                                         tone: AlertTone.danger,
                                         confirmLabel: 'Hapus',
                                       );
-                                      if (!ok) return;
+                                      if (!ok || !context.mounted) return;
                                       await ref
                                           .read(investorRepositoryProvider)
                                           .deleteInvestor(inv.id);

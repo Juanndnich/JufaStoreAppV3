@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/services/preferences_service.dart';
 import '../../sales/data/sales_repository.dart';
+import '../../sales/domain/sale_transaction_model.dart';
 
 class WebOrdersRepository {
   WebOrdersRepository(this._db, this._salesRepo, this._prefs);
@@ -19,19 +21,34 @@ class WebOrdersRepository {
     if (order.status == 'completed') return;
 
     await _db.transaction(() async {
-      if (order.orderType == 'robux' &&
-          (order.robuxAmount ?? 0) > 0 &&
-          _prefs.isAutoDeductWebStock) {
+      if (order.orderType == 'robux' && (order.robuxAmount ?? 0) > 0) {
         final robux = order.robuxAmount!;
         final effectiveRate = robux > 0 ? order.totalPrice / robux : 0.0;
-        await _salesRepo.recordRobuxSale(
-          robuxAmount: robux,
-          sellRate: effectiveRate,
-          totalPrice: order.totalPrice,
-          saleDate: DateTime.now(),
-          robloxUsername: order.customerName,
-          notes: 'Pesanan Web ${order.orderCode}',
-        );
+        if (_prefs.isAutoDeductWebStock) {
+          await _salesRepo.recordRobuxSale(
+            robuxAmount: robux,
+            sellRate: effectiveRate,
+            totalPrice: order.totalPrice,
+            saleDate: DateTime.now(),
+            robloxUsername: order.customerName,
+            notes: 'Pesanan Web ${order.orderCode}',
+          );
+        } else {
+          await _db.salesDao.insertSale(
+            SalesTransactionsCompanion.insert(
+              saleType: SaleType.robux.key,
+              productName: 'Top-Up $robux R\$',
+              robloxUsername: Value(order.customerName),
+              robuxAmount: Value(robux),
+              sellRate: Value(effectiveRate),
+              totalPrice: order.totalPrice,
+              costAmount: const Value(0),
+              profitAmount: Value(order.totalPrice),
+              saleDate: DateTime.now(),
+              notes: Value('Pesanan Web ${order.orderCode} (tanpa potong stock)'),
+            ),
+          );
+        }
       } else {
         await _salesRepo.recordPremiumAppSale(
           appName: order.productName,

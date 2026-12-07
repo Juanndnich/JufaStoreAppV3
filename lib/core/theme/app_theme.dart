@@ -168,6 +168,10 @@ class AppTheme {
           borderRadius: BorderRadius.circular(11),
           borderSide: BorderSide(color: accent, width: 1.4),
         ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(11),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1),
+        ),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -183,6 +187,11 @@ class AppTheme {
           return borderLight;
         }),
         trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: borderLight,
+        thickness: 1,
+        space: 1,
       ),
     );
   }

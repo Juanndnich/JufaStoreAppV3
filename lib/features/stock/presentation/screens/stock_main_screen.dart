@@ -140,22 +140,25 @@ class _StockMainScreenState extends ConsumerState<StockMainScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Total Stock Robux Aktif',
-                                  style: AppTypography.label,
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  CurrencyFormatter.robux(totalRobux),
-                                  style: AppTypography.display.copyWith(
-                                    color: AppColors.accentLime,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Total Stock Robux Aktif',
+                                    style: AppTypography.label,
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    CurrencyFormatter.robux(totalRobux),
+                                    style: AppTypography.display.copyWith(
+                                      color: AppColors.accentLime,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             MicroBadge(
                               label: '${activeBatches.length} Batch Aktif',
                             ),
@@ -208,10 +211,22 @@ class _StockMainScreenState extends ConsumerState<StockMainScreen> {
                         )
                       else
                         ...completedBatches.map((b) {
-                          final profit = b.revenueGenerated - b.totalCost;
+                          final soldCost = (b.soldRobux * b.buyRate).round();
+                          final profit = b.revenueGenerated - soldCost;
+                          final hasUnpaidLoan = !b.isLoanPaid && b.loanAmount > 0;
+                          final statusLabel =
+                              hasUnpaidLoan
+                                  ? 'Belum Lunas'
+                                  : b.soldRobux == 0 && b.personalUsedRobux > 0
+                                  ? 'Dipakai Pribadi'
+                                  : 'Habis Terjual';
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: SurfaceCard(
+                              borderColor:
+                                  hasUnpaidLoan
+                                      ? AppColors.warningBorder
+                                      : null,
                               onTap:
                                   () => context.push(
                                     '${AppRoutes.stockDetail}/${b.id}',
@@ -229,9 +244,13 @@ class _StockMainScreenState extends ConsumerState<StockMainScreen> {
                                           style: AppTypography.cardHeading,
                                         ),
                                       ),
-                                      const MicroBadge(
-                                        label: 'Habis Terjual',
-                                        tone: MicroBadgeTone.neutral,
+                                      const SizedBox(width: 8),
+                                      MicroBadge(
+                                        label: statusLabel,
+                                        tone:
+                                            hasUnpaidLoan
+                                                ? MicroBadgeTone.warning
+                                                : MicroBadgeTone.neutral,
                                       ),
                                     ],
                                   ),

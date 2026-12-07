@@ -25,12 +25,18 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accent = theme.colorScheme.primary;
+    final isLight = theme.brightness == Brightness.light;
+    final bgColor = isLight ? theme.colorScheme.surface : AppColors.bgPrimary;
+    final borderColor =
+        isLight ? theme.colorScheme.outline : AppColors.borderSubtle;
+    final activeBg = accent.withValues(alpha: 0.14);
+
     return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.bgPrimary,
-        border: Border(
-          top: BorderSide(color: AppColors.borderSubtle, width: 0.8),
-        ),
+      decoration: BoxDecoration(
+        color: bgColor,
+        border: Border(top: BorderSide(color: borderColor, width: 0.8)),
       ),
       child: SafeArea(
         top: false,
@@ -40,18 +46,15 @@ class AppBottomNav extends StatelessWidget {
             children: List.generate(_items.length, (idx) {
               final (icon, label) = _items[idx];
               final selected = idx == currentIndex;
-              final color =
-                  selected ? AppColors.accentLime : AppColors.textMuted;
+              final color = selected ? accent : AppColors.textMuted;
 
               return Expanded(
                 child: InkWell(
                   onTap: () {
                     UiFeedback.softClick();
-                    if (!selected) {
-                      onTap(idx);
-                    }
+                    onTap(idx);
                   },
-                  splashColor: AppColors.badgeLimeBg,
+                  splashColor: activeBg,
                   highlightColor: Colors.transparent,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -64,10 +67,7 @@ class AppBottomNav extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color:
-                              selected
-                                  ? AppColors.badgeLimeBg
-                                  : Colors.transparent,
+                          color: selected ? activeBg : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: AnimatedScale(

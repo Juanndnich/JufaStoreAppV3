@@ -34,67 +34,75 @@ class DashboardScreen extends ConsumerWidget {
   Future<void> _showEditRateSheet(BuildContext context, WidgetRef ref) async {
     final current = ref.read(dashboardSellRateProvider);
     final ctrl = TextEditingController(
-      text: current > 0 ? current.round().toString() : '',
+      text: current > 0 ? CurrencyFormatter.rateNumber(current) : '',
     );
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.bgCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            18,
-            20,
-            24 + MediaQuery.viewInsetsOf(ctx).bottom,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Atur Rate Jual / 1 Robux',
-                style: AppTypography.cardHeading,
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Digunakan untuk menghitung harga jual otomatis di Catat Penjualan & Kalkulator.',
-                style: AppTypography.micro,
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: ctrl,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppColors.bgCard,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (ctx) {
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              18,
+              20,
+              24 + MediaQuery.viewInsetsOf(ctx).bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Atur Rate Jual / 1 Robux',
+                  style: AppTypography.cardHeading,
                 ),
-                autofocus: true,
-                style: AppTypography.bodyMedium,
-                decoration: const InputDecoration(
-                  hintText: 'Contoh: 140',
-                  prefixText: 'Rp ',
+                const SizedBox(height: 6),
+                const Text(
+                  'Digunakan untuk menghitung harga jual otomatis di Catat Penjualan & Kalkulator.',
+                  style: AppTypography.micro,
                 ),
-              ),
-              const SizedBox(height: 16),
-              PrimaryLimeButton(
-                label: 'Simpan Rate Jual',
-                onPressed: () async {
-                  final parsed = CurrencyFormatter.parseDouble(ctrl.text);
-                  await ref
-                      .read(preferencesServiceProvider)
-                      .setSellRate(parsed);
-                  ref.read(dashboardSellRateProvider.notifier).state = parsed;
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
+                const SizedBox(height: 14),
+                TextField(
+                  controller: ctrl,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  autofocus: true,
+                  style: AppTypography.bodyMedium,
+                  decoration: const InputDecoration(
+                    hintText: 'Contoh: 140',
+                    prefixText: 'Rp ',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                PrimaryLimeButton(
+                  label: 'Simpan Rate Jual',
+                  onPressed: () async {
+                    final raw = ctrl.text.trim();
+                    final parsed =
+                        raw.isEmpty ? 0.0 : CurrencyFormatter.parseDouble(raw);
+                    if (raw.isNotEmpty && parsed <= 0) return;
+                    await ref
+                        .read(preferencesServiceProvider)
+                        .setSellRate(parsed);
+                    if (!ctx.mounted) return;
+                    ref.read(dashboardSellRateProvider.notifier).state = parsed;
+                    Navigator.of(ctx).pop();
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    } finally {
+      ctrl.dispose();
+    }
   }
 
   Future<void> _pickTrendDate(BuildContext context, WidgetRef ref) async {
@@ -131,8 +139,7 @@ class DashboardScreen extends ConsumerWidget {
     final unreadNotifs = ref.watch(unreadNotificationCountProvider);
 
     final initial = profileName.isNotEmpty ? profileName[0].toUpperCase() : 'J';
-    final hasAvatar =
-        appearance.hasAvatarPhoto && File(appearance.avatarPath).existsSync();
+    final hasAvatar = appearance.hasAvatarPhoto;
 
     return Scaffold(
       backgroundColor: Colors.transparent,

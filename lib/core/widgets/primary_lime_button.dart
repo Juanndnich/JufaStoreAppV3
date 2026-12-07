@@ -33,6 +33,10 @@ class _PrimaryLimeButtonState extends ConsumerState<PrimaryLimeButton> {
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null && !widget.isLoading;
     final appearance = ref.watch(appAppearanceProvider);
+    final fgColor =
+        appearance.accentColor1.computeLuminance() > 0.45
+            ? AppColors.textOnLime
+            : Colors.white;
 
     return GestureDetector(
       onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
@@ -65,12 +69,12 @@ class _PrimaryLimeButtonState extends ConsumerState<PrimaryLimeButton> {
             alignment: Alignment.center,
             child:
                 widget.isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                       width: 20,
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.4,
-                        color: AppColors.textOnLime,
+                        color: fgColor,
                       ),
                     )
                     : Row(
@@ -79,17 +83,13 @@ class _PrimaryLimeButtonState extends ConsumerState<PrimaryLimeButton> {
                         Text(
                           widget.label,
                           style: AppTypography.bodyMedium.copyWith(
-                            color: AppColors.textOnLime,
+                            color: fgColor,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         if (widget.icon != null) ...[
                           const SizedBox(width: 8),
-                          Icon(
-                            widget.icon,
-                            size: 16,
-                            color: AppColors.textOnLime,
-                          ),
+                          Icon(widget.icon, size: 16, color: fgColor),
                         ],
                       ],
                     ),

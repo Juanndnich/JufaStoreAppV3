@@ -3,19 +3,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_constants.dart';
 
 class LocalNotificationService {
-  LocalNotificationService();
+  LocalNotificationService._();
+
+  static final LocalNotificationService instance = LocalNotificationService._();
+
+  factory LocalNotificationService() => instance;
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
   void Function(String? payload)? onSelectNotification;
+  String? _pendingLaunchPayload;
 
   static const RawResourceAndroidNotificationSound _customSound =
       RawResourceAndroidNotificationSound(AppConstants.customNotificationSound);
 
+  String? consumePendingLaunchPayload() {
+    final p = _pendingLaunchPayload;
+    _pendingLaunchPayload = null;
+    return p;
+  }
+
   Future<void> initialize({void Function(String? payload)? onTap}) async {
-    onSelectNotification = onTap;
+    if (onTap != null) {
+      onSelectNotification = onTap;
+    }
     if (_initialized) return;
 
     const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -27,6 +40,11 @@ class LocalNotificationService {
         onSelectNotification?.call(response.payload);
       },
     );
+
+    final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+    if (launchDetails?.didNotificationLaunchApp == true) {
+      _pendingLaunchPayload = launchDetails?.notificationResponse?.payload;
+    }
 
     final androidPlugin =
         _plugin
@@ -56,7 +74,12 @@ class LocalNotificationService {
       await initialize();
     }
 
-    const androidDetails = AndroidNotificationDetails(
+    final bodyText =
+        summary.isEmpty
+            ? 'Versi terbaru siap diunduh langsung di dalam aplikasi.'
+            : summary;
+
+    final androidDetails = AndroidNotificationDetails(
       AppConstants.updateNotificationChannelId,
       AppConstants.updateNotificationChannelName,
       channelDescription: AppConstants.updateNotificationChannelDesc,
@@ -64,16 +87,14 @@ class LocalNotificationService {
       priority: Priority.high,
       playSound: true,
       sound: _customSound,
-      styleInformation: BigTextStyleInformation(''),
+      styleInformation: BigTextStyleInformation(bodyText),
     );
 
     await _plugin.show(
       1001,
       'Pembaruan ${AppConstants.appName} $version Tersedia',
-      summary.isEmpty
-          ? 'Versi terbaru siap diunduh langsung di dalam aplikasi.'
-          : summary,
-      const NotificationDetails(android: androidDetails),
+      bodyText,
+      NotificationDetails(android: androidDetails),
       payload: '/app-update',
     );
   }

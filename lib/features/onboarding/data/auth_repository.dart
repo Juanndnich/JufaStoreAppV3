@@ -26,7 +26,11 @@ class AuthRepository {
   Future<bool> verifyPin(String pin) async {
     final stored = await _secureStorage.getPinHash();
     if (stored == null || stored.isEmpty) return false;
-    return PinHasher.verify(pin, stored);
+    final ok = PinHasher.verify(pin, stored);
+    if (ok && PinHasher.isLegacyHash(stored)) {
+      await _secureStorage.savePinHash(PinHasher.hash(pin));
+    }
+    return ok;
   }
 
   Future<void> updatePin(String newPin) async {

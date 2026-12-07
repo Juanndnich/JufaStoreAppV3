@@ -14,7 +14,7 @@ class WelcomeLandingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           // Subtle top ambient lime glow matching POS 1
@@ -77,12 +77,14 @@ class WelcomeLandingScreen extends StatelessWidget {
                   RichText(
                         text: TextSpan(
                           style: AppTypography.display.copyWith(fontSize: 32),
-                          children: const [
+                          children: [
                             TextSpan(
                               text: 'Jufa ',
-                              style: TextStyle(color: AppColors.textPrimary),
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSurface,
+                              ),
                             ),
-                            TextSpan(
+                            const TextSpan(
                               text: 'Store',
                               style: TextStyle(color: AppColors.accentLime),
                             ),

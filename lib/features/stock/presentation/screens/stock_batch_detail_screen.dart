@@ -19,12 +19,117 @@ class StockBatchDetailScreen extends ConsumerWidget {
 
   final int batchId;
 
+  Future<void> _showQuickPersonalUsage(
+    BuildContext context,
+    WidgetRef ref,
+    int maxRobux,
+  ) async {
+    final amountCtrl = TextEditingController();
+    final purposeCtrl = TextEditingController();
+    try {
+      final submitted = await showDialog<bool>(
+        context: context,
+        builder: (ctx) {
+          return AlertDialog(
+            backgroundColor: AppColors.bgCard,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: AppColors.borderSubtle),
+            ),
+            title: const Text(
+              'Pakai Robux Pribadi',
+              style: AppTypography.cardHeading,
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Sisa batch: ${CurrencyFormatter.robux(maxRobux)} (dipotong secara FIFO)',
+                  style: AppTypography.micro,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: amountCtrl,
+                  keyboardType: TextInputType.number,
+                  style: AppTypography.bodyMedium,
+                  decoration: const InputDecoration(hintText: 'Nominal Robux *'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: purposeCtrl,
+                  style: AppTypography.bodyMedium,
+                  decoration: const InputDecoration(
+                    hintText: 'Tujuan penggunaan *',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Batal'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text(
+                  'Potong Stock',
+                  style: TextStyle(color: AppColors.accentLime),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+      if (submitted != true || !context.mounted) return;
+      final qty = CurrencyFormatter.parseInt(amountCtrl.text);
+      final purpose = purposeCtrl.text.trim();
+      if (qty <= 0 || purpose.isEmpty) {
+        await DarkAlertDialog.showMessage(
+          context,
+          title: 'Data Belum Lengkap',
+          message: 'Masukkan nominal Robux dan tujuan penggunaan pribadi.',
+          tone: AlertTone.warning,
+        );
+        return;
+      }
+      try {
+        await ref
+            .read(stockRepositoryProvider)
+            .recordPersonalUsage(
+              robuxAmount: qty,
+              purpose: purpose,
+              usageDate: DateTime.now(),
+            );
+        if (!context.mounted) return;
+        await DarkAlertDialog.showMessage(
+          context,
+          title: 'Penggunaan Tercatat',
+          message:
+              '${CurrencyFormatter.robux(qty)} dipotong dari stock aktif secara FIFO.',
+          tone: AlertTone.success,
+        );
+      } catch (e) {
+        if (!context.mounted) return;
+        await DarkAlertDialog.showMessage(
+          context,
+          title: 'Gagal Memotong Stock',
+          message: e.toString().replaceFirst('Bad state: ', ''),
+          tone: AlertTone.danger,
+        );
+      }
+    } finally {
+      amountCtrl.dispose();
+      purposeCtrl.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final batchAsync = ref.watch(stockBatchByIdProvider(batchId));
 
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
@@ -218,7 +323,7 @@ class StockBatchDetailScreen extends ConsumerWidget {
                             tone: AlertTone.warning,
                             confirmLabel: 'Ya, Tandai Lunas',
                           );
-                          if (!ok) return;
+                          if (!ok || !context.mounted) return;
                           await ref
                               .read(stockRepositoryProvider)
                               .markLoanPaid(batch.id);
@@ -251,9 +356,18 @@ class StockBatchDetailScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        onPressed: () => context.pop(),
+                        onPressed:
+                            batch.remainingRobux > 0
+                                ? () => _showQuickPersonalUsage(
+                                  context,
+                                  ref,
+                                  batch.remainingRobux,
+                                )
+                                : () => context.pop(),
                         child: Text(
-                          'Kembali',
+                          batch.remainingRobux > 0
+                              ? 'Pakai Pribadi'
+                              : 'Kembali',
                           style: AppTypography.label.copyWith(
                             color: AppColors.textPrimary,
                             fontWeight: FontWeight.w600,
@@ -284,7 +398,7 @@ class StockBatchDetailScreen extends ConsumerWidget {
                             tone: AlertTone.danger,
                             confirmLabel: 'Ya, Hapus',
                           );
-                          if (!ok) return;
+                          if (!ok || !context.mounted) return;
                           await ref
                               .read(stockRepositoryProvider)
                               .deleteBatch(batch.id);

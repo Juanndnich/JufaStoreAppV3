@@ -12,6 +12,9 @@ import 'core/theme/theme_controller.dart';
 import 'core/widgets/connectivity_banner.dart';
 import 'core/widgets/seamless_banner_background.dart';
 import 'features/app_update/background/update_check_worker.dart';
+import 'features/notifications/data/notification_repository.dart';
+import 'features/onboarding/data/auth_repository.dart';
+import 'features/onboarding/presentation/controllers/onboarding_controller.dart';
 
 class JufaStoreApp extends ConsumerStatefulWidget {
   const JufaStoreApp({super.key});
@@ -22,12 +25,44 @@ class JufaStoreApp extends ConsumerStatefulWidget {
 
 class _JufaStoreAppState extends ConsumerState<JufaStoreApp> {
   late final AppLifecycleListener _lifecycleListener;
+  DateTime? _pausedAt;
+
+  static const Duration _autoLockGrace = Duration(seconds: 60);
 
   @override
   void initState() {
     super.initState();
+    UpdateCheckWorker.attachNotificationRecorder(({
+      required String title,
+      required String body,
+      required String payload,
+    }) async {
+      await ref
+          .read(notificationRepositoryProvider)
+          .addNotification(
+            title: title,
+            body: body,
+            category: 'update',
+            payload: payload,
+          );
+    });
+
     _lifecycleListener = AppLifecycleListener(
-      onResume: () => unawaited(UpdateCheckWorker.checkSilentlyAndNotify()),
+      onPause: () {
+        _pausedAt = DateTime.now();
+      },
+      onResume: () {
+        final pausedAt = _pausedAt;
+        _pausedAt = null;
+        if (pausedAt != null &&
+            DateTime.now().difference(pausedAt) >= _autoLockGrace) {
+          final auth = ref.read(authRepositoryProvider);
+          if (auth.isOnboardingDone && auth.isPinLockEnabled) {
+            ref.read(sessionLockedProvider.notifier).lock();
+          }
+        }
+        unawaited(UpdateCheckWorker.checkSilentlyAndNotify());
+      },
     );
   }
 

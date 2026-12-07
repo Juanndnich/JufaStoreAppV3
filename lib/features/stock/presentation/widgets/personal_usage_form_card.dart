@@ -50,9 +50,9 @@ class _PersonalUsageFormCardState extends ConsumerState<PersonalUsageFormCard> {
             purpose: purpose,
             usageDate: DateTime.now(),
           );
+      if (!mounted) return;
       _amountCtrl.clear();
       _purposeCtrl.clear();
-      if (!mounted) return;
       await DarkAlertDialog.showMessage(
         context,
         title: 'Penggunaan Tercatat',

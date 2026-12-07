@@ -54,64 +54,118 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     super.dispose();
   }
 
+  Future<void> _deleteManagedFile(String path) async {
+    if (path.trim().isEmpty) return;
+    try {
+      final f = File(path);
+      if (await f.exists()) {
+        await f.delete();
+      }
+    } catch (_) {}
+  }
+
   Future<void> _pickAvatarPhoto() async {
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'],
-    );
-    if (files.isEmpty) return;
-    final srcPath = files.first.path;
-    if (srcPath == null) return;
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'],
+      );
+      if (files.isEmpty) return;
+      final srcPath = files.first.path;
+      if (srcPath == null) return;
 
-    final appDir = await getApplicationDocumentsDirectory();
-    final ext = p.extension(srcPath);
-    final destFile = File(
-      p.join(
-        appDir.path,
-        'profile_avatar_${DateTime.now().millisecondsSinceEpoch}$ext',
-      ),
-    );
-    await File(srcPath).copy(destFile.path);
-    await ref.read(appAppearanceProvider.notifier).setAvatarPath(destFile.path);
+      final oldPath = ref.read(appAppearanceProvider).avatarPath;
+      final appDir = await getApplicationDocumentsDirectory();
+      final ext = p.extension(srcPath);
+      final destFile = File(
+        p.join(
+          appDir.path,
+          'profile_avatar_${DateTime.now().millisecondsSinceEpoch}$ext',
+        ),
+      );
+      await File(srcPath).copy(destFile.path);
+      await ref
+          .read(appAppearanceProvider.notifier)
+          .setAvatarPath(destFile.path);
+      if (oldPath != destFile.path) {
+        await _deleteManagedFile(oldPath);
+      }
 
-    if (!mounted) return;
-    await DarkAlertDialog.showMessage(
-      context,
-      title: 'Foto Profil Diperbarui!',
-      message: 'Foto ${p.basename(srcPath)} berhasil dipasang sebagai avatar.',
-      tone: AlertTone.success,
-    );
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Foto Profil Diperbarui!',
+        message: 'Foto ${p.basename(srcPath)} berhasil dipasang sebagai avatar.',
+        tone: AlertTone.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Gagal Memasang Foto',
+        message: 'Tidak dapat memuat file foto yang dipilih: $e',
+        tone: AlertTone.danger,
+      );
+    }
+  }
+
+  Future<void> _removeAvatarPhoto() async {
+    final oldPath = ref.read(appAppearanceProvider).avatarPath;
+    await ref.read(appAppearanceProvider.notifier).setAvatarPath('');
+    await _deleteManagedFile(oldPath);
   }
 
   Future<void> _pickBannerMedia() async {
-    final files = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['mp4', 'gif', 'webp', 'png', 'jpg', 'jpeg'],
-    );
-    if (files.isEmpty) return;
-    final srcPath = files.first.path;
-    if (srcPath == null) return;
+    try {
+      final files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['mp4', 'gif', 'webp', 'png', 'jpg', 'jpeg'],
+      );
+      if (files.isEmpty) return;
+      final srcPath = files.first.path;
+      if (srcPath == null) return;
 
-    // Copy into app documents dir so banner persists across cache clears
-    final appDir = await getApplicationDocumentsDirectory();
-    final ext = p.extension(srcPath);
-    final destFile = File(
-      p.join(
-        appDir.path,
-        'profile_banner_${DateTime.now().millisecondsSinceEpoch}$ext',
-      ),
-    );
-    await File(srcPath).copy(destFile.path);
-    await ref.read(appAppearanceProvider.notifier).setBannerPath(destFile.path);
+      final oldPath = ref.read(appAppearanceProvider).bannerPath;
+      // Copy into app documents dir so banner persists across cache clears
+      final appDir = await getApplicationDocumentsDirectory();
+      final ext = p.extension(srcPath);
+      final destFile = File(
+        p.join(
+          appDir.path,
+          'profile_banner_${DateTime.now().millisecondsSinceEpoch}$ext',
+        ),
+      );
+      await File(srcPath).copy(destFile.path);
+      await ref
+          .read(appAppearanceProvider.notifier)
+          .setBannerPath(destFile.path);
+      if (oldPath != destFile.path) {
+        await _deleteManagedFile(oldPath);
+      }
 
-    if (!mounted) return;
-    await DarkAlertDialog.showMessage(
-      context,
-      title: 'Banner Diperbarui!',
-      message:
-          'Media ${p.basename(srcPath)} aktif sebagai banner menyatu di background aplikasi.',
-      tone: AlertTone.success,
-    );
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Banner Diperbarui!',
+        message:
+            'Media ${p.basename(srcPath)} aktif sebagai banner menyatu di background aplikasi.',
+        tone: AlertTone.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Gagal Memasang Banner',
+        message: 'Tidak dapat memuat media banner yang dipilih: $e',
+        tone: AlertTone.danger,
+      );
+    }
+  }
+
+  Future<void> _removeBannerMedia() async {
+    final oldPath = ref.read(appAppearanceProvider).bannerPath;
+    await ref.read(appAppearanceProvider.notifier).setBannerPath('');
+    await _deleteManagedFile(oldPath);
   }
 
   Future<void> _saveProfile() async {
@@ -128,21 +182,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
 
     setState(() => _saving = true);
-    final prefs = ref.read(preferencesServiceProvider);
-    await prefs.setProfileName(name);
-    await prefs.setStoreName(store);
-    await prefs.setAdminWhatsapp(_waCtrl.text);
-    await prefs.setProfileBio(_bioCtrl.text);
-    ref.read(profileNameProvider.notifier).state = name;
-    if (mounted) setState(() => _saving = false);
-
-    if (!mounted) return;
-    await DarkAlertDialog.showMessage(
-      context,
-      title: 'Profil Disimpan',
-      message: 'Identitas toko & kasir berhasil diperbarui.',
-      tone: AlertTone.success,
-    );
+    try {
+      final prefs = ref.read(preferencesServiceProvider);
+      await prefs.setProfileName(name);
+      await prefs.setStoreName(store);
+      await prefs.setAdminWhatsapp(_waCtrl.text);
+      await prefs.setProfileBio(_bioCtrl.text);
+      ref.read(profileNameProvider.notifier).state = name;
+      if (!mounted) return;
+      setState(() => _saving = false);
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Profil Disimpan',
+        message: 'Identitas toko & kasir berhasil diperbarui.',
+        tone: AlertTone.success,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Gagal Menyimpan Profil',
+        message: 'Terjadi kesalahan saat menyimpan profil: $e',
+        tone: AlertTone.danger,
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -258,8 +323,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             clipBehavior: Clip.antiAlias,
                             alignment: Alignment.center,
                             child:
-                                appearance.hasAvatarPhoto &&
-                                        File(appearance.avatarPath).existsSync()
+                                appearance.hasAvatarPhoto
                                     ? Image.file(
                                       File(appearance.avatarPath),
                                       width: 80,
@@ -437,10 +501,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         if (appearance.hasAvatarPhoto) ...[
                           const SizedBox(width: 10),
                           GestureDetector(
-                            onTap:
-                                () => ref
-                                    .read(appAppearanceProvider.notifier)
-                                    .setAvatarPath(''),
+                            onTap: _removeAvatarPhoto,
                             child: Text(
                               'Hapus',
                               style: AppTypography.caption.copyWith(
@@ -486,10 +547,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         if (appearance.hasBannerFile) ...[
                           const SizedBox(width: 10),
                           GestureDetector(
-                            onTap:
-                                () => ref
-                                    .read(appAppearanceProvider.notifier)
-                                    .setBannerPath(''),
+                            onTap: _removeBannerMedia,
                             child: Text(
                               'Hapus',
                               style: AppTypography.caption.copyWith(

@@ -48,6 +48,7 @@ app.*.map.json
 .widget_preview/
 
 # Android Signing Secrets
+keystore/
 android/key.properties
 *.jks
 *.keystore

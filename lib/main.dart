@@ -10,6 +10,7 @@ import 'core/router/app_routes.dart';
 import 'core/services/local_notification_service.dart';
 import 'core/services/preferences_service.dart';
 import 'features/app_update/background/update_check_worker.dart';
+import 'features/onboarding/presentation/controllers/onboarding_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,11 +19,26 @@ Future<void> main() async {
   final sharedPrefs = await SharedPreferences.getInstance();
   final prefsService = PreferencesService(sharedPrefs);
 
-  final notifService = LocalNotificationService();
+  final container = ProviderContainer(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(sharedPrefs),
+      localNotificationServiceProvider.overrideWithValue(
+        LocalNotificationService.instance,
+      ),
+    ],
+  );
+
+  final notifService = LocalNotificationService.instance;
   try {
     await notifService.initialize(
       onTap: (payload) {
         if (payload == AppRoutes.appUpdate) {
+          final isLocked = container.read(sessionLockedProvider);
+          if (prefsService.isPinLockEnabled && isLocked) {
+            container.read(pendingRouteAfterUnlockProvider.notifier).state =
+                AppRoutes.appUpdate;
+            return;
+          }
           final ctx = rootNavigatorKey.currentContext;
           if (ctx != null) {
             GoRouter.of(ctx).push(AppRoutes.appUpdate);
@@ -39,11 +55,8 @@ Future<void> main() async {
   } catch (_) {}
 
   runApp(
-    ProviderScope(
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(sharedPrefs),
-        localNotificationServiceProvider.overrideWithValue(notifService),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: const JufaStoreApp(),
     ),
   );

@@ -13,8 +13,8 @@ class CalculatorConfirmSheet extends ConsumerStatefulWidget {
 
   final CalculatorResult result;
 
-  static Future<void> show(BuildContext context, CalculatorResult result) {
-    return showModalBottomSheet<void>(
+  static Future<bool?> show(BuildContext context, CalculatorResult result) {
+    return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: AppColors.bgCard,
@@ -55,14 +55,7 @@ class _CalculatorConfirmSheetState
             notes: 'Dicatat dari Kalkulator Robux',
           );
       if (!mounted) return;
-      Navigator.of(context).pop();
-      await DarkAlertDialog.showMessage(
-        context,
-        title: 'Penjualan Tercatat!',
-        message:
-            '${CurrencyFormatter.robux(widget.result.grossRobuxWithTax)} berhasil masuk riwayat penjualan & memotong stock aktif.',
-        tone: AlertTone.success,
-      );
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       await DarkAlertDialog.showMessage(

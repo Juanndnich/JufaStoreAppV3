@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/database/app_database.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -38,9 +39,19 @@ class NotificationsScreen extends ConsumerWidget {
       confirmLabel: 'Hapus Semua',
       tone: AlertTone.danger,
     );
-    if (!confirmed) return;
+    if (!confirmed || !context.mounted) return;
     await ref.read(notificationRepositoryProvider).deleteAll();
   }
+
+  static const _allowedRoutes = {
+    AppRoutes.appUpdate,
+    AppRoutes.webOrders,
+    AppRoutes.stock,
+    AppRoutes.salesHistory,
+    AppRoutes.investors,
+    AppRoutes.backupSync,
+    AppRoutes.appSettings,
+  };
 
   Future<void> _handleTap(
     BuildContext context,
@@ -51,7 +62,9 @@ class NotificationsScreen extends ConsumerWidget {
       await ref.read(notificationRepositoryProvider).markAsRead(item.id);
     }
     final payload = item.payload;
-    if (context.mounted && payload != null && payload.startsWith('/')) {
+    if (context.mounted &&
+        payload != null &&
+        _allowedRoutes.contains(payload)) {
       context.push(payload);
     }
   }

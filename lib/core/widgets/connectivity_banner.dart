@@ -89,8 +89,7 @@ class _ConnectivityBannerOverlayState
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
-                          color:
-                              _isOnline ? AppColors.bgCard : AppColors.bgCard,
+                          color: Theme.of(context).colorScheme.surface,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color:
@@ -122,7 +121,7 @@ class _ConnectivityBannerOverlayState
                             Expanded(
                               child: Text(
                                 _isOnline
-                                    ? 'Terhubung ke internet  |  Siap sinkron'
+                                    ? 'Terhubung ke internet  |  Koneksi aktif'
                                     : 'Anda sedang offline  |  Data disimpan lokal',
                                 style: AppTypography.caption.copyWith(
                                   color:

@@ -138,10 +138,23 @@ class _AlertDialogBody extends StatelessWidget {
       ),
     };
 
+    final theme = Theme.of(context);
+    final isLight = theme.brightness == Brightness.light;
+    final cardBg = isLight ? theme.colorScheme.surface : AppColors.bgCard;
+    final cancelBg = isLight ? const Color(0xFFEEF1F6) : AppColors.bgInput;
+    final cancelBorder =
+        isLight ? theme.colorScheme.outline : AppColors.borderSubtle;
+
     final confirmBg =
-        tone == AlertTone.danger ? AppColors.danger : AppColors.accentLime;
+        tone == AlertTone.danger
+            ? AppColors.danger
+            : theme.colorScheme.primary;
     final confirmFg =
-        tone == AlertTone.danger ? AppColors.textPrimary : AppColors.textOnLime;
+        tone == AlertTone.danger
+            ? Colors.white
+            : confirmBg.computeLuminance() > 0.45
+            ? AppColors.textOnLime
+            : Colors.white;
 
     return Center(
       child: Material(
@@ -151,7 +164,7 @@ class _AlertDialogBody extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 360),
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppColors.bgCard,
+            color: cardBg,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: borderColor, width: 1),
           ),
@@ -215,11 +228,9 @@ class _AlertDialogBody extends StatelessWidget {
                         height: 42,
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: AppColors.bgInput,
+                            backgroundColor: cancelBg,
                             foregroundColor: AppColors.textSecondary,
-                            side: const BorderSide(
-                              color: AppColors.borderSubtle,
-                            ),
+                            side: BorderSide(color: cancelBorder),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(21),
                             ),

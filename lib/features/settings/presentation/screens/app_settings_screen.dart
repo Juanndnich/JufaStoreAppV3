@@ -12,6 +12,7 @@ import '../../../../core/widgets/micro_badge.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../app_update/presentation/controllers/app_update_controller.dart';
 import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
+import '../../../onboarding/data/auth_repository.dart';
 import '../../../onboarding/presentation/controllers/onboarding_controller.dart';
 import '../controllers/settings_controller.dart';
 
@@ -30,7 +31,12 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
     super.initState();
     final rate = ref.read(preferencesServiceProvider).sellRate;
     _sellRateCtrl = TextEditingController(
-      text: rate > 0 ? rate.round().toString() : '',
+      text:
+          rate > 0
+              ? (rate % 1 == 0
+                  ? rate.toInt().toString()
+                  : rate.toString())
+              : '',
     );
   }
 
@@ -41,7 +47,17 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
   }
 
   Future<void> _saveSellRate() async {
-    final parsed = CurrencyFormatter.parseDouble(_sellRateCtrl.text);
+    final raw = _sellRateCtrl.text.trim();
+    final parsed = raw.isEmpty ? 0.0 : CurrencyFormatter.parseDouble(raw);
+    if (raw.isNotEmpty && parsed <= 0) {
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Rate Jual Tidak Valid',
+        message: 'Masukkan angka rate jual yang lebih dari 0.',
+        tone: AlertTone.warning,
+      );
+      return;
+    }
     await ref.read(preferencesServiceProvider).setSellRate(parsed);
     ref.read(dashboardSellRateProvider.notifier).state = parsed;
     if (!mounted) return;
@@ -51,6 +67,84 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
       message: 'Rate jual & pengaturan aplikasi berhasil disimpan.',
       tone: AlertTone.success,
     );
+  }
+
+  Future<bool> _verifyCurrentPinDialog() async {
+    final pinCtrl = TextEditingController();
+    bool? verified;
+    try {
+      verified = await showDialog<bool>(
+        context: context,
+        builder: (ctx) {
+          String? errText;
+          return StatefulBuilder(
+            builder: (ctx, setDialogState) {
+              return AlertDialog(
+                backgroundColor: AppColors.bgCard,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: const BorderSide(color: AppColors.borderSubtle),
+                ),
+                title: const Text(
+                  'Verifikasi PIN Saat Ini',
+                  style: AppTypography.cardHeading,
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Masukkan PIN 6 digit untuk menonaktifkan kunci aplikasi.',
+                      style: AppTypography.label,
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: pinCtrl,
+                      keyboardType: TextInputType.number,
+                      obscureText: true,
+                      maxLength: 6,
+                      autofocus: true,
+                      style: AppTypography.bodyMedium,
+                      decoration: InputDecoration(
+                        hintText: '6 digit PIN',
+                        counterText: '',
+                        errorText: errText,
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: const Text('Batal'),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      final ok = await ref
+                          .read(authRepositoryProvider)
+                          .verifyPin(pinCtrl.text.trim());
+                      if (!ctx.mounted) return;
+                      if (ok) {
+                        Navigator.of(ctx).pop(true);
+                      } else {
+                        setDialogState(() => errText = 'PIN salah');
+                      }
+                    },
+                    child: Text(
+                      'Verifikasi',
+                      style: TextStyle(color: AppColors.accentLime),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      pinCtrl.dispose();
+    }
+    return verified == true;
   }
 
   @override
@@ -127,7 +221,10 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                         style: AppTypography.micro,
                       ),
                       GestureDetector(
-                        onTap: () => context.push(AppRoutes.backupSync),
+                        onTap: () async {
+                          await context.push(AppRoutes.backupSync);
+                          if (mounted) setState(() {});
+                        },
                         child: Text(
                           'Kelola Backup & Restore →',
                           style: AppTypography.caption.copyWith(
@@ -178,6 +275,10 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                     subtitle: 'Minta PIN 6 digit saat buka app',
                     value: pinLock,
                     onChanged: (v) async {
+                      if (!v) {
+                        final ok = await _verifyCurrentPinDialog();
+                        if (!ok || !mounted) return;
+                      }
                       await prefs.setPinLockEnabled(v);
                       ref.read(pinLockEnabledProvider.notifier).state = v;
                     },

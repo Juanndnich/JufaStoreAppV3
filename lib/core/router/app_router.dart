@@ -8,6 +8,8 @@ import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/investors/presentation/screens/add_investor_screen.dart';
 import '../../features/investors/presentation/screens/investors_list_screen.dart';
 import '../../features/notifications/presentation/screens/notifications_screen.dart';
+import '../../features/onboarding/data/auth_repository.dart';
+import '../../features/onboarding/presentation/controllers/onboarding_controller.dart';
 import '../../features/onboarding/presentation/screens/pin_lock_screen.dart';
 import '../../features/onboarding/presentation/screens/setup_profile_pin_screen.dart';
 import '../../features/onboarding/presentation/screens/splash_screen.dart';
@@ -33,9 +35,41 @@ import 'app_routes.dart';
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = ValueNotifier<int>(0);
+  ref.listen<bool>(sessionLockedProvider, (_, __) {
+    refreshNotifier.value++;
+  });
+  ref.onDispose(refreshNotifier.dispose);
+
+  const publicPaths = {
+    AppRoutes.splash,
+    AppRoutes.welcome,
+    AppRoutes.setupProfilePin,
+    AppRoutes.pinLock,
+  };
+
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.splash,
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final loc = state.matchedLocation;
+      if (loc == AppRoutes.splash) return null;
+
+      final auth = ref.read(authRepositoryProvider);
+      if (!auth.isOnboardingDone) {
+        if (loc == AppRoutes.welcome || loc == AppRoutes.setupProfilePin) {
+          return null;
+        }
+        return AppRoutes.welcome;
+      }
+
+      final isLocked = ref.read(sessionLockedProvider);
+      if (auth.isPinLockEnabled && isLocked && !publicPaths.contains(loc)) {
+        return AppRoutes.pinLock;
+      }
+      return null;
+    },
     routes: [
       GoRoute(
         path: AppRoutes.splash,

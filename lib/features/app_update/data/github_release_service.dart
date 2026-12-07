@@ -24,7 +24,10 @@ class GithubReleaseService {
       final response = await _dio.get<Map<String, dynamic>>(
         AppConstants.githubLatestReleaseUrl,
         options: Options(
-          headers: {'Accept': 'application/vnd.github+json'},
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'User-Agent': 'JufaStore-Android',
+          },
           receiveTimeout: const Duration(seconds: 12),
           sendTimeout: const Duration(seconds: 12),
         ),
@@ -100,18 +103,37 @@ class GithubReleaseService {
 
     final dir = await getTemporaryDirectory();
     final savePath = p.join(dir.path, release.apkFileName);
+    final partPath = '$savePath.part';
+    final partFile = File(partPath);
+    if (await partFile.exists()) {
+      await partFile.delete();
+    }
 
-    await _dio.download(
-      url,
-      savePath,
-      onReceiveProgress: (received, total) {
-        if (total > 0) {
-          onProgress((received / total).clamp(0.0, 1.0));
-        }
-      },
-    );
-
-    return File(savePath);
+    try {
+      await _dio.download(
+        url,
+        partPath,
+        options: Options(
+          headers: {'User-Agent': 'JufaStore-Android'},
+          receiveTimeout: const Duration(minutes: 5),
+        ),
+        onReceiveProgress: (received, total) {
+          if (total > 0) {
+            onProgress((received / total).clamp(0.0, 1.0));
+          }
+        },
+      );
+      final targetFile = File(savePath);
+      if (await targetFile.exists()) {
+        await targetFile.delete();
+      }
+      return await partFile.rename(savePath);
+    } catch (_) {
+      if (await partFile.exists()) {
+        await partFile.delete();
+      }
+      rethrow;
+    }
   }
 
   Future<void> installApk(File apkFile) async {

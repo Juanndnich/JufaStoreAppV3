@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
-import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -11,6 +10,7 @@ import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
 import '../../../../core/widgets/primary_lime_button.dart';
 import '../../../../core/widgets/surface_card.dart';
+import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
 import '../../data/stock_repository.dart';
 import '../../domain/stock_batch_model.dart';
 
@@ -70,7 +70,7 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2035),
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() => onSelected(picked));
     }
   }
@@ -136,9 +136,35 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
       } else {
         personalAmt = CurrencyFormatter.parseInt(_personalMoneyCtrl.text);
         loanAmt = CurrencyFormatter.parseInt(_loanMoneyCtrl.text);
-        if (personalAmt + loanAmt > 0) totalCost = personalAmt + loanAmt;
+        if (personalAmt <= 0 || loanAmt <= 0) {
+          await DarkAlertDialog.showMessage(
+            context,
+            title: 'Rincian Dana Gabungan Kosong',
+            message: 'Isi nominal Uang Pribadi dan Uang Pinjaman.',
+            tone: AlertTone.warning,
+          );
+          return;
+        }
+        totalCost = personalAmt + loanAmt;
       }
     }
+
+    if (_funding != FundingSource.personal) {
+      final loanDay = DateTime(_loanDate.year, _loanDate.month, _loanDate.day);
+      final dueDay = DateTime(_dueDate.year, _dueDate.month, _dueDate.day);
+      if (dueDay.isBefore(loanDay)) {
+        await DarkAlertDialog.showMessage(
+          context,
+          title: 'Tanggal Jatuh Tempo Tidak Valid',
+          message: 'Tanggal jatuh tempo tidak boleh lebih awal dari tanggal pinjam.',
+          tone: AlertTone.warning,
+        );
+        return;
+      }
+    }
+
+    // Keep buyRate synchronized with actual totalCost / robux for accurate FIFO
+    final effectiveBuyRate = totalCost > 0 ? totalCost / robux : rate;
 
     setState(() => _saving = true);
     try {
@@ -147,7 +173,7 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
           .addNewBatch(
             sourceName: sourceName,
             robuxAmount: robux,
-            buyRate: rate,
+            buyRate: effectiveBuyRate,
             totalCost: totalCost,
             fundingSource: _funding,
             personalAmount: personalAmt,
@@ -167,6 +193,14 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
         tone: AlertTone.success,
       );
       if (mounted) context.pop();
+    } catch (e) {
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Gagal Menyimpan Stock',
+        message: e.toString().replaceFirst('Bad state: ', ''),
+        tone: AlertTone.danger,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -174,14 +208,14 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final sellRate = ref.watch(preferencesServiceProvider).sellRate;
+    final sellRate = ref.watch(dashboardSellRateProvider);
     final robux = CurrencyFormatter.parseInt(_robuxCtrl.text);
     final rate = CurrencyFormatter.parseDouble(_rateCtrl.text);
     final estModal = (robux * rate).round();
     final estProfit = sellRate > 0 ? ((sellRate - rate) * robux).round() : 0;
 
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
@@ -503,12 +537,16 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          sellRate > 0
-                              ? 'Estimasi Profit (Rate ${CurrencyFormatter.rupiah(sellRate)})'
-                              : 'Estimasi Profit (Atur Rate Jual dulu)',
-                          style: AppTypography.label,
+                        Expanded(
+                          child: Text(
+                            sellRate > 0
+                                ? 'Estimasi Profit (Rate ${CurrencyFormatter.rupiah(sellRate)})'
+                                : 'Estimasi Profit (Atur Rate Jual dulu)',
+                            style: AppTypography.label,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           CurrencyFormatter.rupiah(estProfit, showPlus: true),
                           style: AppTypography.bodyMedium.copyWith(

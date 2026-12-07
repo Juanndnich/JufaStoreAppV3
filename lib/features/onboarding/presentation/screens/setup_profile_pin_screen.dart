@@ -23,6 +23,9 @@ class SetupProfilePinScreen extends ConsumerStatefulWidget {
 
 class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
   final _nameCtrl = TextEditingController();
+  String _oldPin = '';
+  bool _oldPinVerified = false;
+  bool _verifyingOldPin = false;
   String _pin = '';
   String _confirmPin = '';
   bool _isConfirmStep = false;
@@ -34,6 +37,8 @@ class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
     super.initState();
     if (widget.isChangePinMode) {
       _nameCtrl.text = ref.read(authRepositoryProvider).profileName;
+    } else {
+      _oldPinVerified = true;
     }
   }
 
@@ -43,7 +48,38 @@ class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
     super.dispose();
   }
 
-  void _onDigit(String digit) {
+  Future<void> _onDigit(String digit) async {
+    if (_verifyingOldPin || _saving) return;
+
+    if (widget.isChangePinMode && !_oldPinVerified) {
+      if (_oldPin.length >= 6) return;
+      setState(() {
+        _hasError = false;
+        _oldPin += digit;
+      });
+      if (_oldPin.length == 6) {
+        _verifyingOldPin = true;
+        try {
+          final ok = await ref.read(authRepositoryProvider).verifyPin(_oldPin);
+          if (!mounted) return;
+          if (ok) {
+            setState(() {
+              _oldPinVerified = true;
+              _hasError = false;
+            });
+          } else {
+            setState(() {
+              _hasError = true;
+              _oldPin = '';
+            });
+          }
+        } finally {
+          _verifyingOldPin = false;
+        }
+      }
+      return;
+    }
+
     setState(() {
       _hasError = false;
       if (!_isConfirmStep) {
@@ -56,8 +92,15 @@ class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
   }
 
   void _onBackspace() {
+    if (_verifyingOldPin || _saving) return;
     setState(() {
       _hasError = false;
+      if (widget.isChangePinMode && !_oldPinVerified) {
+        if (_oldPin.isNotEmpty) {
+          _oldPin = _oldPin.substring(0, _oldPin.length - 1);
+        }
+        return;
+      }
       if (_isConfirmStep) {
         if (_confirmPin.isNotEmpty) {
           _confirmPin = _confirmPin.substring(0, _confirmPin.length - 1);
@@ -71,8 +114,13 @@ class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
   }
 
   void _onClearAll() {
+    if (_verifyingOldPin || _saving) return;
     setState(() {
       _hasError = false;
+      if (widget.isChangePinMode && !_oldPinVerified) {
+        _oldPin = '';
+        return;
+      }
       if (_isConfirmStep) {
         _confirmPin = '';
       } else {
@@ -116,31 +164,50 @@ class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
     }
 
     setState(() => _saving = true);
-    final auth = ref.read(authRepositoryProvider);
-    if (widget.isChangePinMode) {
-      await auth.updatePin(_pin);
+    try {
+      final auth = ref.read(authRepositoryProvider);
+      if (widget.isChangePinMode) {
+        await auth.updatePin(_pin);
+        if (!mounted) return;
+        setState(() => _saving = false);
+        await DarkAlertDialog.showMessage(
+          context,
+          title: 'PIN Diperbarui',
+          message: 'PIN keamanan 6 digit berhasil diperbarui.',
+          tone: AlertTone.success,
+        );
+        if (mounted) context.pop();
+      } else {
+        await auth.completeOnboarding(profileName: name, pin: _pin);
+        ref.read(profileNameProvider.notifier).state = name;
+        ref.read(sessionLockedProvider.notifier).unlock();
+        if (!mounted) return;
+        context.go(AppRoutes.home);
+      }
+    } catch (e) {
       if (!mounted) return;
       await DarkAlertDialog.showMessage(
         context,
-        title: 'PIN Diperbarui',
-        message: 'PIN keamanan 6 digit berhasil diperbarui.',
-        tone: AlertTone.success,
+        title: 'Gagal Menyimpan PIN',
+        message: 'Terjadi kesalahan saat menyimpan PIN: $e',
+        tone: AlertTone.danger,
       );
-      if (mounted) context.pop();
-    } else {
-      await auth.completeOnboarding(profileName: name, pin: _pin);
-      ref.read(profileNameProvider.notifier).state = name;
-      ref.read(sessionLockedProvider.notifier).unlock();
-      if (!mounted) return;
-      context.go(AppRoutes.home);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final activeLen = _isConfirmStep ? _confirmPin.length : _pin.length;
+    final awaitingOld = widget.isChangePinMode && !_oldPinVerified;
+    final activeLen =
+        awaitingOld
+            ? _oldPin.length
+            : _isConfirmStep
+            ? _confirmPin.length
+            : _pin.length;
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(LucideIcons.arrowLeft, size: 20),
@@ -176,8 +243,12 @@ class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
               ],
               Center(
                 child: Text(
-                  _isConfirmStep
+                  awaitingOld
+                      ? 'Verifikasi PIN Saat Ini'
+                      : _isConfirmStep
                       ? 'Konfirmasi PIN 6 Digit'
+                      : widget.isChangePinMode
+                      ? 'Buat PIN Baru 6 Digit'
                       : 'Buat PIN Keamanan 6 Digit',
                   style: AppTypography.cardHeading,
                 ),
@@ -185,10 +256,20 @@ class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
               const SizedBox(height: 6),
               Center(
                 child: Text(
-                  _isConfirmStep
+                  awaitingOld
+                      ? (_hasError
+                          ? 'PIN saat ini salah, silakan coba lagi'
+                          : 'Masukkan PIN lama 6 digit sebelum mengganti PIN')
+                      : _isConfirmStep
                       ? 'Masukkan ulang PIN yang sama untuk memastikan'
                       : 'Digunakan untuk mengunci akses aplikasi Jufa Store',
-                  style: AppTypography.micro,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.micro.copyWith(
+                    color:
+                        (awaitingOld && _hasError)
+                            ? AppColors.dangerText
+                            : AppColors.textMuted,
+                  ),
                 ),
               ),
               const SizedBox(height: 18),
@@ -200,17 +281,18 @@ class _SetupProfilePinScreenState extends ConsumerState<SetupProfilePinScreen> {
                 onClearAll: _onClearAll,
               ),
               const SizedBox(height: 10),
-              PrimaryLimeButton(
-                label:
-                    widget.isChangePinMode
-                        ? 'Simpan PIN Baru'
-                        : 'Simpan & Masuk Dashboard',
-                isLoading: _saving,
-                onPressed:
-                    _pin.length == 6 && _confirmPin.length == 6
-                        ? _submit
-                        : null,
-              ),
+              if (!awaitingOld)
+                PrimaryLimeButton(
+                  label:
+                      widget.isChangePinMode
+                          ? 'Simpan PIN Baru'
+                          : 'Simpan & Masuk Dashboard',
+                  isLoading: _saving,
+                  onPressed:
+                      _pin.length == 6 && _confirmPin.length == 6
+                          ? _submit
+                          : null,
+                ),
             ],
           ),
         ),

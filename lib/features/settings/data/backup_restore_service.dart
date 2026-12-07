@@ -20,14 +20,24 @@ class BackupRestoreService {
     final usages = await _db.stockDao.getAllPersonalUsages();
     final sales = await _db.salesDao.getAllSales();
     final webOrders = await _db.salesDao.getAllWebOrders();
+    final investors = await _db.investorDao.getAllInvestors();
+    final notifications = await _db.select(_db.appNotifications).get();
 
     final payload = {
-      'schemaVersion': 1,
+      'app': 'jufa_store',
+      'schemaVersion': 2,
       'exportedAt': DateTime.now().toIso8601String(),
       'preferences': {
         'profileName': _prefs.profileName,
+        'storeName': _prefs.storeName,
+        'adminWhatsapp': _prefs.adminWhatsapp,
+        'profileBio': _prefs.profileBio,
         'sellRate': _prefs.sellRate,
         'gamepassTax': _prefs.isGamepassTaxEnabled,
+        'themeModeKey': _prefs.themeModeKey,
+        'accentHex1': _prefs.accentHex1,
+        'accentHex2': _prefs.accentHex2,
+        'gradientEnabled': _prefs.isGradientEnabled,
       },
       'stockBatches':
           batches
@@ -98,9 +108,37 @@ class BackupRestoreService {
                 },
               )
               .toList(),
+      'investors':
+          investors
+              .map(
+                (inv) => {
+                  'name': inv.name,
+                  'capitalAmount': inv.capitalAmount,
+                  'profitShareScheme': inv.profitShareScheme,
+                  'profitSharePercent': inv.profitSharePercent,
+                  'joinDate': inv.joinDate.toIso8601String(),
+                  'targetReturnDate': inv.targetReturnDate?.toIso8601String(),
+                  'isReturned': inv.isReturned,
+                  'notes': inv.notes,
+                },
+              )
+              .toList(),
+      'appNotifications':
+          notifications
+              .map(
+                (n) => {
+                  'title': n.title,
+                  'body': n.body,
+                  'category': n.category,
+                  'isRead': n.isRead,
+                  'payload': n.payload,
+                  'createdAt': n.createdAt.toIso8601String(),
+                },
+              )
+              .toList(),
     };
 
-    final dir = await getApplicationDocumentsDirectory();
+    final dir = await getTemporaryDirectory();
     final ts = DateTime.now().millisecondsSinceEpoch;
     final file = File(p.join(dir.path, 'jufa_store_backup_$ts.json'));
     await file.writeAsString(
@@ -124,7 +162,19 @@ class BackupRestoreService {
     if (path == null) return false;
 
     final raw = await File(path).readAsString();
-    final data = jsonDecode(raw) as Map<String, dynamic>;
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Format JSON backup tidak valid.');
+    }
+    final data = decoded;
+    final hasValidSchema =
+        data['schemaVersion'] is int &&
+        (data['stockBatches'] is List || data['salesTransactions'] is List);
+    if (!hasValidSchema) {
+      throw const FormatException(
+        'File JSON bukan merupakan file backup resmi Jufa Store.',
+      );
+    }
 
     await _db.transaction(() async {
       await _db.clearAllTables();
@@ -211,15 +261,81 @@ class BackupRestoreService {
           ),
         );
       }
+
+      final investors = (data['investors'] as List<dynamic>?) ?? [];
+      for (final item in investors.cast<Map<String, dynamic>>()) {
+        await _db.investorDao.insertInvestor(
+          InvestorsCompanion.insert(
+            name: item['name'] as String,
+            capitalAmount: item['capitalAmount'] as int,
+            profitShareScheme: item['profitShareScheme'] as String,
+            profitSharePercent: Value(
+              (item['profitSharePercent'] as num?)?.toDouble() ?? 0,
+            ),
+            joinDate: DateTime.parse(item['joinDate'] as String),
+            targetReturnDate: Value(
+              item['targetReturnDate'] != null
+                  ? DateTime.parse(item['targetReturnDate'] as String)
+                  : null,
+            ),
+            isReturned: Value((item['isReturned'] as bool?) ?? false),
+            notes: Value(item['notes'] as String?),
+          ),
+        );
+      }
+
+      final notifications = (data['appNotifications'] as List<dynamic>?) ?? [];
+      for (final item in notifications.cast<Map<String, dynamic>>()) {
+        await _db.notificationDao.insertNotification(
+          AppNotificationsCompanion.insert(
+            title: item['title'] as String,
+            body: item['body'] as String,
+            category: Value((item['category'] as String?) ?? 'system'),
+            isRead: Value((item['isRead'] as bool?) ?? false),
+            payload: Value(item['payload'] as String?),
+            createdAt: Value(
+              item['createdAt'] != null
+                  ? DateTime.parse(item['createdAt'] as String)
+                  : DateTime.now(),
+            ),
+          ),
+        );
+      }
     });
 
     final prefMap = data['preferences'] as Map<String, dynamic>?;
     if (prefMap != null) {
+      if (prefMap['profileName'] is String &&
+          (prefMap['profileName'] as String).trim().isNotEmpty) {
+        await _prefs.setProfileName(prefMap['profileName'] as String);
+      }
+      if (prefMap['storeName'] is String &&
+          (prefMap['storeName'] as String).trim().isNotEmpty) {
+        await _prefs.setStoreName(prefMap['storeName'] as String);
+      }
+      if (prefMap['adminWhatsapp'] is String) {
+        await _prefs.setAdminWhatsapp(prefMap['adminWhatsapp'] as String);
+      }
+      if (prefMap['profileBio'] is String) {
+        await _prefs.setProfileBio(prefMap['profileBio'] as String);
+      }
       if (prefMap['sellRate'] is num) {
         await _prefs.setSellRate((prefMap['sellRate'] as num).toDouble());
       }
       if (prefMap['gamepassTax'] is bool) {
         await _prefs.setGamepassTaxEnabled(prefMap['gamepassTax'] as bool);
+      }
+      if (prefMap['themeModeKey'] is String) {
+        await _prefs.setThemeModeKey(prefMap['themeModeKey'] as String);
+      }
+      if (prefMap['accentHex1'] is String) {
+        await _prefs.setAccentHex1(prefMap['accentHex1'] as String);
+      }
+      if (prefMap['accentHex2'] is String) {
+        await _prefs.setAccentHex2(prefMap['accentHex2'] as String);
+      }
+      if (prefMap['gradientEnabled'] is bool) {
+        await _prefs.setGradientEnabled(prefMap['gradientEnabled'] as bool);
       }
     }
 

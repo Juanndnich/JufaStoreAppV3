@@ -12,6 +12,8 @@ final sessionLockedProvider = StateNotifierProvider<SessionLockNotifier, bool>(
   (ref) => SessionLockNotifier(),
 );
 
+final pendingRouteAfterUnlockProvider = StateProvider<String?>((ref) => null);
+
 final profileNameProvider = StateProvider<String>((ref) {
   return ref.watch(authRepositoryProvider).profileName;
 });

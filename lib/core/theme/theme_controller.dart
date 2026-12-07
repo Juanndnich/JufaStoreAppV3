@@ -100,15 +100,15 @@ class AppAppearanceController extends StateNotifier<AppAppearanceState> {
   }
 
   Future<void> setAccentHex1(String hex) async {
-    final normalized =
-        hex.startsWith('#') ? hex.toUpperCase() : '#${hex.toUpperCase()}';
+    final trimmed = hex.trim().toUpperCase();
+    final normalized = trimmed.startsWith('#') ? trimmed : '#$trimmed';
     await _prefs.setAccentHex1(normalized);
     state = state.copyWith(accentHex1: normalized);
   }
 
   Future<void> setAccentHex2(String hex) async {
-    final normalized =
-        hex.startsWith('#') ? hex.toUpperCase() : '#${hex.toUpperCase()}';
+    final trimmed = hex.trim().toUpperCase();
+    final normalized = trimmed.startsWith('#') ? trimmed : '#$trimmed';
     await _prefs.setAccentHex2(normalized);
     state = state.copyWith(accentHex2: normalized);
   }

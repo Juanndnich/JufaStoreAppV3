@@ -37,6 +37,16 @@ class RobuxCalculatorEngine {
       );
     }
     final robux = (money / sellRate).floor();
+    if (robux <= 0) {
+      return CalculatorResult(
+        robux: 0,
+        grossRobuxWithTax: 0,
+        sellPrice: 0,
+        modalCost: 0,
+        grossProfit: 0,
+        ratePerRobux: sellRate,
+      );
+    }
     final grossRobux = includeGamepassTax ? ((robux * 10) + 6) ~/ 7 : robux;
     final modalCost = (grossRobux * avgBuyRate).round();
     final profit = money - modalCost;

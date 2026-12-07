@@ -29,8 +29,10 @@ class SalesHistoryScreen extends ConsumerStatefulWidget {
 
 class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
   String _filter = 'all'; // 'all', 'robux', 'premium_app'
+  bool _exporting = false;
 
   Future<void> _exportCsv(List<SalesTransaction> items) async {
+    if (_exporting) return;
     if (items.isEmpty) {
       await DarkAlertDialog.showMessage(
         context,
@@ -41,35 +43,53 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
       return;
     }
 
-    final buf =
-        StringBuffer()..writeln(
-          'Tanggal,Kategori,Produk,Akun Roblox,Jumlah Robux,Harga Jual,Modal,Profit',
+    setState(() => _exporting = true);
+    try {
+      final buf =
+          StringBuffer()..writeln(
+            'Tanggal,Kategori,Produk,Akun Roblox,Jumlah Robux,Harga Jual,Modal,Profit',
+          );
+      for (final s in items) {
+        String esc(String v) {
+          final safe =
+              RegExp(r'^[=+\-@]').hasMatch(v) ? "'$v" : v;
+          return '"${safe.replaceAll('"', '""')}"';
+        }
+
+        buf.writeln(
+          '${esc(DateFormatter.dateTime(s.saleDate))},'
+          '${esc(SaleType.fromKey(s.saleType).label)},'
+          '${esc(s.productName)},'
+          '${esc(s.robloxUsername ?? '-')},'
+          '${s.robuxAmount ?? 0},'
+          '${s.totalPrice},'
+          '${s.costAmount},'
+          '${s.profitAmount}',
         );
-    for (final s in items) {
-      String esc(String v) => '"${v.replaceAll('"', '""')}"';
-      buf.writeln(
-        '${esc(DateFormatter.dateTime(s.saleDate))},'
-        '${esc(SaleType.fromKey(s.saleType).label)},'
-        '${esc(s.productName)},'
-        '${esc(s.robloxUsername ?? '-')},'
-        '${s.robuxAmount ?? 0},'
-        '${s.totalPrice},'
-        '${s.costAmount},'
-        '${s.profitAmount}',
+      }
+
+      final dir = await getTemporaryDirectory();
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      final file = File(p.join(dir.path, 'laporan_penjualan_jufa_$ts.csv'));
+      await file.writeAsString(buf.toString());
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          subject: 'Laporan Penjualan Jufa Store (CSV)',
+        ),
       );
+    } catch (e) {
+      if (!mounted) return;
+      await DarkAlertDialog.showMessage(
+        context,
+        title: 'Gagal Ekspor CSV',
+        message: 'Tidak dapat mengekspor laporan CSV: $e',
+        tone: AlertTone.danger,
+      );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
     }
-
-    final dir = await getApplicationDocumentsDirectory();
-    final ts = DateTime.now().millisecondsSinceEpoch;
-    final file = File(p.join(dir.path, 'laporan_penjualan_jufa_$ts.csv'));
-    await file.writeAsString(buf.toString());
-
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path)],
-        subject: 'Laporan Penjualan Jufa Store (CSV)',
-      ),
-    );
   }
 
   @override
