@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -125,9 +126,153 @@ class StockBatchDetailScreen extends ConsumerWidget {
     }
   }
 
+  Future<void> _showEditBatchSheet(
+    BuildContext context,
+    WidgetRef ref,
+    StockBatche batch,
+  ) async {
+    final sourceCtrl = TextEditingController(text: batch.sourceName);
+    final notesCtrl = TextEditingController(text: batch.notes ?? '');
+    DateTime? loanDate = batch.loanDate;
+    DateTime? dueDate = batch.dueDate;
+    final hasLoan = batch.loanAmount > 0;
+
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: context.surfaceCard,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (ctx) {
+          return StatefulBuilder(
+            builder: (ctx, setSheetState) {
+              return Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  18,
+                  20,
+                  24 + MediaQuery.viewInsetsOf(ctx).bottom,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Edit Detail Batch Stock',
+                      style: AppTypography.cardHeading,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Sumber / Supplier *',
+                      style: AppTypography.label,
+                    ),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: sourceCtrl,
+                      style: AppTypography.bodyMedium,
+                      decoration: const InputDecoration(
+                        hintText: 'Nama supplier / sumber',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text('Catatan (Opsional)', style: AppTypography.label),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: notesCtrl,
+                      style: AppTypography.bodyMedium,
+                      decoration: const InputDecoration(
+                        hintText: 'Catatan batch...',
+                      ),
+                    ),
+                    if (hasLoan) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final p = await showDatePicker(
+                                  context: ctx,
+                                  initialDate: loanDate ?? DateTime.now(),
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime(2035),
+                                );
+                                if (p != null) {
+                                  setSheetState(() => loanDate = p);
+                                }
+                              },
+                              icon: const Icon(LucideIcons.calendar, size: 14),
+                              label: Text(
+                                loanDate != null
+                                    ? 'Pinjam: ${DateFormatter.shortDate(loanDate!)}'
+                                    : 'Tgl Pinjam',
+                                style: AppTypography.micro,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                final p = await showDatePicker(
+                                  context: ctx,
+                                  initialDate: dueDate ?? DateTime.now(),
+                                  firstDate: DateTime(2020),
+                                  lastDate: DateTime(2035),
+                                );
+                                if (p != null) {
+                                  setSheetState(() => dueDate = p);
+                                }
+                              },
+                              icon: const Icon(LucideIcons.calendar, size: 14),
+                              label: Text(
+                                dueDate != null
+                                    ? 'Tempo: ${DateFormatter.shortDate(dueDate!)}'
+                                    : 'Jatuh Tempo',
+                                style: AppTypography.micro,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    PrimaryLimeButton(
+                      label: 'Simpan Perubahan',
+                      onPressed: () async {
+                        final src = sourceCtrl.text.trim();
+                        if (src.isEmpty) return;
+                        await ref
+                            .read(stockRepositoryProvider)
+                            .updateBatchDetails(
+                              batch: batch,
+                              sourceName: src,
+                              notes: notesCtrl.text,
+                              loanDate: loanDate,
+                              dueDate: dueDate,
+                            );
+                        if (ctx.mounted) Navigator.of(ctx).pop();
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      sourceCtrl.dispose();
+      notesCtrl.dispose();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final batchAsync = ref.watch(stockBatchByIdProvider(batchId));
+    final currentBatch = batchAsync.valueOrNull;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -137,6 +282,14 @@ class StockBatchDetailScreen extends ConsumerWidget {
           onPressed: () => context.pop(),
         ),
         title: const Text('Detail Batch Stock'),
+        actions: [
+          if (currentBatch != null)
+            IconButton(
+              icon: const Icon(LucideIcons.pencil, size: 18),
+              tooltip: 'Edit Batch',
+              onPressed: () => _showEditBatchSheet(context, ref, currentBatch),
+            ),
+        ],
       ),
       body: batchAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -3,10 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/biometric_service.dart';
+import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../../core/utils/ui_feedback.dart';
 import '../../data/auth_repository.dart';
 import '../controllers/onboarding_controller.dart';
 import '../widgets/pin_keypad_widget.dart';
@@ -22,9 +26,56 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
   String _pin = '';
   bool _hasError = false;
   bool _verifying = false;
+  bool _biometricReady = false;
+  bool _authenticatingBio = false;
   int _failedAttempts = 0;
   int _lockoutSeconds = 0;
   Timer? _cooldownTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _initBiometric();
+  }
+
+  Future<void> _initBiometric() async {
+    final enabled = ref.read(preferencesServiceProvider).isBiometricEnabled;
+    if (!enabled) return;
+    final available = await ref.read(biometricServiceProvider).isAvailable();
+    if (!mounted || !available) return;
+    setState(() => _biometricReady = true);
+    // Prompt automatically once after frame settles.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _authenticateBiometric();
+    });
+  }
+
+  Future<void> _authenticateBiometric() async {
+    if (_authenticatingBio || _verifying || _lockoutSeconds > 0) return;
+    setState(() => _authenticatingBio = true);
+    try {
+      final ok = await ref.read(biometricServiceProvider).authenticate();
+      if (!mounted) return;
+      if (ok) {
+        _unlockAndNavigate();
+      }
+    } finally {
+      if (mounted) setState(() => _authenticatingBio = false);
+    }
+  }
+
+  void _unlockAndNavigate() {
+    _failedAttempts = 0;
+    ref.read(sessionLockedProvider.notifier).unlock();
+    final pending = ref.read(pendingRouteAfterUnlockProvider);
+    ref.read(pendingRouteAfterUnlockProvider.notifier).state = null;
+    context.go(AppRoutes.home);
+    if (pending != null && pending.startsWith('/')) {
+      Future.microtask(() {
+        if (mounted) context.push(pending);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -65,16 +116,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
         final ok = await ref.read(authRepositoryProvider).verifyPin(_pin);
         if (!mounted) return;
         if (ok) {
-          _failedAttempts = 0;
-          ref.read(sessionLockedProvider.notifier).unlock();
-          final pending = ref.read(pendingRouteAfterUnlockProvider);
-          ref.read(pendingRouteAfterUnlockProvider.notifier).state = null;
-          context.go(AppRoutes.home);
-          if (pending != null && pending.startsWith('/')) {
-            Future.microtask(() {
-              if (mounted) context.push(pending);
-            });
-          }
+          _unlockAndNavigate();
         } else {
           _failedAttempts++;
           setState(() {
@@ -151,7 +193,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                     color:
                         (_hasError || _lockoutSeconds > 0)
                             ? AppColors.dangerText
-                            : AppColors.textSecondary,
+                            : context.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 22),
@@ -159,6 +201,44 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                   length: _pin.length,
                   hasError: _hasError || _lockoutSeconds > 0,
                 ),
+                if (_biometricReady) ...[
+                  const SizedBox(height: 18),
+                  GestureDetector(
+                    onTap: () {
+                      UiFeedback.click();
+                      _authenticateBiometric();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: context.accentBg,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: context.accentBorder),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            LucideIcons.fingerprintPattern,
+                            size: 16,
+                            color: context.accentText,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Buka dengan Sidik Jari',
+                            style: AppTypography.caption.copyWith(
+                              color: context.accentText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 PinKeypadWidget(
                   onDigit: _onDigit,

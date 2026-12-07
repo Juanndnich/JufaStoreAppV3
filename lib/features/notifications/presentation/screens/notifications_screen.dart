@@ -52,6 +52,9 @@ class NotificationsScreen extends ConsumerWidget {
     AppRoutes.investors,
     AppRoutes.backupSync,
     AppRoutes.appSettings,
+    AppRoutes.subscriptions,
+    AppRoutes.unpaidSales,
+    AppRoutes.monthlyReport,
   };
 
   Future<void> _handleTap(
@@ -74,6 +77,7 @@ class NotificationsScreen extends ConsumerWidget {
     'update' => 'UPDATE',
     'loan' => 'PINJAMAN',
     'order' => 'PESANAN WEB',
+    'subscription' => 'PERPANJANGAN',
     _ => 'SISTEM',
   };
 
@@ -81,6 +85,7 @@ class NotificationsScreen extends ConsumerWidget {
     'update' => context.accentText,
     'loan' => AppColors.warningText,
     'order' => const Color(0xFFA78BFA),
+    'subscription' => AppColors.warningText,
     _ => AppColors.info,
   };
 

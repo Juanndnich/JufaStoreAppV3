@@ -1,10 +1,11 @@
 import 'package:drift/drift.dart';
 import '../app_database.dart';
+import '../tables/investor_payouts_table.dart';
 import '../tables/investors_table.dart';
 
 part 'investor_dao.g.dart';
 
-@DriftAccessor(tables: [Investors])
+@DriftAccessor(tables: [Investors, InvestorPayouts])
 class InvestorDao extends DatabaseAccessor<AppDatabase>
     with _$InvestorDaoMixin {
   InvestorDao(super.db);
@@ -28,7 +29,27 @@ class InvestorDao extends DatabaseAccessor<AppDatabase>
     )).write(const InvestorsCompanion(isReturned: Value(true)));
   }
 
-  Future<int> deleteInvestorById(int id) {
-    return (delete(investors)..where((t) => t.id.equals(id))).go();
+  Future<int> deleteInvestorById(int id) async {
+    return transaction(() async {
+      await (delete(investorPayouts)
+        ..where((t) => t.investorId.equals(id))).go();
+      return (delete(investors)..where((t) => t.id.equals(id))).go();
+    });
+  }
+
+  Stream<List<InvestorPayout>> watchAllPayouts() {
+    return (select(investorPayouts)..orderBy([
+      (t) => OrderingTerm.desc(t.payoutDate),
+      (t) => OrderingTerm.desc(t.id),
+    ])).watch();
+  }
+
+  Future<List<InvestorPayout>> getAllPayouts() => select(investorPayouts).get();
+
+  Future<int> insertPayout(InvestorPayoutsCompanion entry) =>
+      into(investorPayouts).insert(entry);
+
+  Future<int> deletePayoutById(int id) {
+    return (delete(investorPayouts)..where((t) => t.id.equals(id))).go();
   }
 }

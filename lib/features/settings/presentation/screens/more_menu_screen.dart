@@ -11,6 +11,7 @@ import '../../../../core/widgets/micro_badge.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../app_update/presentation/controllers/app_update_controller.dart';
 import '../../../premium_catalog/presentation/controllers/premium_catalog_controller.dart';
+import '../../../sales/presentation/controllers/sales_controller.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../web_orders/presentation/controllers/web_orders_controller.dart';
 
@@ -24,8 +25,38 @@ class MoreMenuScreen extends ConsumerWidget {
     final updateState = ref.watch(appUpdateControllerProvider);
     final catalogCount =
         (ref.watch(premiumCatalogProvider).valueOrNull ?? []).length;
+    final expiringCount = ref.watch(expiringSoonSubscriptionsProvider).length;
+    final unpaidCount = ref.watch(unpaidSalesProvider).length;
 
     final cards = [
+      _MenuGridItem(
+        icon: LucideIcons.settings,
+        title: 'Pengaturan',
+        subtitle: 'Rate, PIN & biometrik',
+        onTap: () => context.push(AppRoutes.appSettings),
+      ),
+      _MenuGridItem(
+        icon: LucideIcons.chartColumn,
+        title: 'Laporan Bulanan',
+        subtitle: 'Laba rugi & CSV',
+        onTap: () => context.push(AppRoutes.monthlyReport),
+      ),
+      _MenuGridItem(
+        icon: LucideIcons.repeat,
+        title: 'Perpanjangan App',
+        subtitle: 'Repeat order WA',
+        badge: expiringCount > 0 ? '$expiringCount' : null,
+        highlight: expiringCount > 0,
+        onTap: () => context.push(AppRoutes.subscriptions),
+      ),
+      _MenuGridItem(
+        icon: LucideIcons.wallet,
+        title: 'Kasbon & Piutang',
+        subtitle: 'Tagihan belum lunas',
+        badge: unpaidCount > 0 ? '$unpaidCount' : null,
+        highlight: unpaidCount > 0,
+        onTap: () => context.push(AppRoutes.unpaidSales),
+      ),
       _MenuGridItem(
         icon: LucideIcons.sparkles,
         title: 'Katalog App',
@@ -61,7 +92,7 @@ class MoreMenuScreen extends ConsumerWidget {
       _MenuGridItem(
         icon: LucideIcons.list,
         title: 'Riwayat',
-        subtitle: 'Laporan & CSV',
+        subtitle: 'Semua transaksi',
         onTap: () => context.push(AppRoutes.salesHistory),
       ),
       _MenuGridItem(
@@ -194,7 +225,7 @@ class MoreMenuScreen extends ConsumerWidget {
                         ],
                       ),
                     )
-                    .animate(delay: AppMotion.cardStagger * idx)
+                    .animate(delay: AppMotion.cardStagger * (idx % 8))
                     .fadeIn(duration: AppMotion.cardEntrance)
                     .slideY(begin: 0.06, end: 0);
               },

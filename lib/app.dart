@@ -12,6 +12,7 @@ import 'core/theme/theme_controller.dart';
 import 'core/widgets/connectivity_banner.dart';
 import 'core/widgets/seamless_banner_background.dart';
 import 'features/app_update/background/update_check_worker.dart';
+import 'features/app_update/data/native_update_bridge.dart';
 import 'features/notifications/data/notification_repository.dart';
 import 'features/notifications/data/smart_reminder_service.dart';
 import 'features/onboarding/data/auth_repository.dart';
@@ -49,6 +50,11 @@ class _JufaStoreAppState extends ConsumerState<JufaStoreApp> {
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(
+        NativeUpdateBridge.syncPendingBackgroundNotification(
+          ref.read(notificationRepositoryProvider),
+        ),
+      );
       unawaited(ref.read(smartReminderServiceProvider).checkDailyReminders());
     });
 
@@ -66,6 +72,11 @@ class _JufaStoreAppState extends ConsumerState<JufaStoreApp> {
             ref.read(sessionLockedProvider.notifier).lock();
           }
         }
+        unawaited(
+          NativeUpdateBridge.syncPendingBackgroundNotification(
+            ref.read(notificationRepositoryProvider),
+          ),
+        );
         unawaited(UpdateCheckWorker.checkSilentlyAndNotify());
         unawaited(ref.read(smartReminderServiceProvider).checkDailyReminders());
       },

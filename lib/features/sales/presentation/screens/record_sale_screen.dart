@@ -10,6 +10,7 @@ import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/duration_parser.dart';
 import '../../../../core/utils/ui_feedback.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
 import '../../../../core/widgets/primary_lime_button.dart';
@@ -32,6 +33,9 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
   // Robux form
   final _robloxUserCtrl = TextEditingController();
   final _robuxQtyCtrl = TextEditingController();
+  final _robuxWaCtrl = TextEditingController();
+  final _robuxDpCtrl = TextEditingController();
+  bool _robuxIsUnpaid = false;
 
   // App Premium form (Reseller: Modal Supplier vs Harga Jual)
   final _appNameCtrl = TextEditingController();
@@ -39,6 +43,10 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
   final _modalCtrl = TextEditingController();
   final _nominalCtrl = TextEditingController();
   final _appNotesCtrl = TextEditingController();
+  final _appWaCtrl = TextEditingController();
+  final _appDpCtrl = TextEditingController();
+  bool _appIsUnpaid = false;
+  DateTime? _appExpiryDate;
 
   DateTime _saleDate = DateTime.now();
   bool _saving = false;
@@ -47,11 +55,15 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
   void dispose() {
     _robloxUserCtrl.dispose();
     _robuxQtyCtrl.dispose();
+    _robuxWaCtrl.dispose();
+    _robuxDpCtrl.dispose();
     _appNameCtrl.dispose();
     _durationCtrl.dispose();
     _modalCtrl.dispose();
     _nominalCtrl.dispose();
     _appNotesCtrl.dispose();
+    _appWaCtrl.dispose();
+    _appDpCtrl.dispose();
     super.dispose();
   }
 
@@ -63,7 +75,23 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
       _modalCtrl.text = product.buyPrice > 0 ? product.buyPrice.toString() : '';
       _nominalCtrl.text = product.sellPrice.toString();
       _appNotesCtrl.text = product.notes ?? '';
+      _appExpiryDate = DurationParser.computeExpiryDate(
+        _saleDate,
+        product.durationLabel,
+      );
     });
+  }
+
+  Future<void> _pickExpiryDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _appExpiryDate ?? _saleDate.add(const Duration(days: 30)),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2040),
+    );
+    if (picked != null && mounted) {
+      setState(() => _appExpiryDate = picked);
+    }
   }
 
   Future<void> _pickDate() async {
@@ -114,6 +142,8 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
     }
 
     final totalPrice = (qty * sellRate).round();
+    final dpAmount =
+        _robuxIsUnpaid ? CurrencyFormatter.parseInt(_robuxDpCtrl.text) : totalPrice;
     setState(() => _saving = true);
     try {
       await ref
@@ -124,16 +154,25 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
             totalPrice: totalPrice,
             saleDate: _saleDate,
             robloxUsername: _robloxUserCtrl.text,
+            customerWhatsapp: _robuxWaCtrl.text,
+            paymentStatus: _robuxIsUnpaid ? 'unpaid' : 'paid',
+            paidAmount: dpAmount,
           );
       if (!mounted) return;
       _robloxUserCtrl.clear();
       _robuxQtyCtrl.clear();
-      setState(() => _saleDate = DateTime.now());
+      _robuxWaCtrl.clear();
+      _robuxDpCtrl.clear();
+      final wasUnpaid = _robuxIsUnpaid;
+      setState(() {
+        _saleDate = DateTime.now();
+        _robuxIsUnpaid = false;
+      });
       await DarkAlertDialog.showMessage(
         context,
         title: 'Transaksi Berhasil Disimpan!',
         message:
-            'Penjualan ${CurrencyFormatter.robux(qty)} (${CurrencyFormatter.rupiah(totalPrice)}) tercatat di riwayat & stock aktif otomatis terpotong.',
+            'Penjualan ${CurrencyFormatter.robux(qty)} (${CurrencyFormatter.rupiah(totalPrice)})${wasUnpaid ? ' dicatat sebagai Kasbon/DP' : ''} & stock aktif otomatis terpotong.',
         tone: AlertTone.success,
       );
     } catch (e) {
@@ -165,6 +204,8 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
       return;
     }
 
+    final dpAmount =
+        _appIsUnpaid ? CurrencyFormatter.parseInt(_appDpCtrl.text) : nominal;
     setState(() => _saving = true);
     try {
       await ref
@@ -176,6 +217,10 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
             costAmount: modal,
             saleDate: _saleDate,
             notes: _appNotesCtrl.text,
+            customerWhatsapp: _appWaCtrl.text,
+            expiryDate: _appExpiryDate,
+            paymentStatus: _appIsUnpaid ? 'unpaid' : 'paid',
+            paidAmount: dpAmount,
           );
       if (!mounted) return;
       _appNameCtrl.clear();
@@ -183,7 +228,13 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
       _modalCtrl.clear();
       _nominalCtrl.clear();
       _appNotesCtrl.clear();
-      setState(() => _saleDate = DateTime.now());
+      _appWaCtrl.clear();
+      _appDpCtrl.clear();
+      setState(() {
+        _saleDate = DateTime.now();
+        _appIsUnpaid = false;
+        _appExpiryDate = null;
+      });
       final profit = nominal - modal;
       await DarkAlertDialog.showMessage(
         context,
@@ -361,6 +412,47 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                                   value: DateFormatter.shortDate(_saleDate),
                                   onTap: _pickDate,
                                 ),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'Status Pembayaran',
+                                  style: AppTypography.label,
+                                ),
+                                const SizedBox(height: 6),
+                                _PaymentStatusToggle(
+                                  isUnpaid: _robuxIsUnpaid,
+                                  onChanged:
+                                      (v) =>
+                                          setState(() => _robuxIsUnpaid = v),
+                                ),
+                                if (_robuxIsUnpaid) ...[
+                                  const SizedBox(height: 10),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _robuxDpCtrl,
+                                          keyboardType: TextInputType.number,
+                                          style: AppTypography.bodyMedium,
+                                          decoration: const InputDecoration(
+                                            hintText: 'DP (Opsional)',
+                                            prefixText: 'Rp ',
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _robuxWaCtrl,
+                                          keyboardType: TextInputType.phone,
+                                          style: AppTypography.bodyMedium,
+                                          decoration: const InputDecoration(
+                                            hintText: 'No. WA Pembeli',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -535,6 +627,16 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                                 const SizedBox(height: 6),
                                 TextField(
                                   controller: _durationCtrl,
+                                  onChanged: (val) {
+                                    final est =
+                                        DurationParser.computeExpiryDate(
+                                          _saleDate,
+                                          val,
+                                        );
+                                    if (est != null) {
+                                      setState(() => _appExpiryDate = est);
+                                    }
+                                  },
                                   style: AppTypography.bodyMedium,
                                   decoration: const InputDecoration(
                                     hintText: 'Contoh: 1 Bulan / 7 Hari',
@@ -619,6 +721,77 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                                     hintText: 'Contoh: Akun sharing / garansi',
                                   ),
                                 ),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'No. WA Pelanggan (Opsional)',
+                                  style: AppTypography.label,
+                                ),
+                                const SizedBox(height: 6),
+                                TextField(
+                                  controller: _appWaCtrl,
+                                  keyboardType: TextInputType.phone,
+                                  style: AppTypography.bodyMedium,
+                                  decoration: const InputDecoration(
+                                    hintText: '0812xxxxxxxx (untuk follow-up)',
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      'Masa Aktif Berakhir (Repeat Order)',
+                                      style: AppTypography.label,
+                                    ),
+                                    if (_appExpiryDate != null)
+                                      GestureDetector(
+                                        onTap:
+                                            () => setState(
+                                              () => _appExpiryDate = null,
+                                            ),
+                                        child: Text(
+                                          'Hapus',
+                                          style: AppTypography.micro.copyWith(
+                                            color: AppColors.dangerText,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                _DateRow(
+                                  value:
+                                      _appExpiryDate != null
+                                          ? DateFormatter.shortDate(
+                                            _appExpiryDate!,
+                                          )
+                                          : 'Otomatis dari durasi / pilih manual',
+                                  onTap: _pickExpiryDate,
+                                ),
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'Status Pembayaran',
+                                  style: AppTypography.label,
+                                ),
+                                const SizedBox(height: 6),
+                                _PaymentStatusToggle(
+                                  isUnpaid: _appIsUnpaid,
+                                  onChanged:
+                                      (v) => setState(() => _appIsUnpaid = v),
+                                ),
+                                if (_appIsUnpaid) ...[
+                                  const SizedBox(height: 10),
+                                  TextField(
+                                    controller: _appDpCtrl,
+                                    keyboardType: TextInputType.number,
+                                    style: AppTypography.bodyMedium,
+                                    decoration: const InputDecoration(
+                                      hintText: 'Nominal DP Dibayar (Opsional)',
+                                      prefixText: 'Rp ',
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -729,6 +902,42 @@ class _DateRow extends StatelessWidget {
             Icon(LucideIcons.calendar, size: 16, color: context.accentText),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _PaymentStatusToggle extends StatelessWidget {
+  const _PaymentStatusToggle({
+    required this.isUnpaid,
+    required this.onChanged,
+  });
+
+  final bool isUnpaid;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: context.surfaceInput,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: context.subtleBorder),
+      ),
+      child: Row(
+        children: [
+          _TabPill(
+            label: 'Lunas',
+            selected: !isUnpaid,
+            onTap: () => onChanged(false),
+          ),
+          _TabPill(
+            label: 'Kasbon / DP',
+            selected: isUnpaid,
+            onTap: () => onChanged(true),
+          ),
+        ],
       ),
     );
   }

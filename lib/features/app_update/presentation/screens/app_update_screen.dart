@@ -262,7 +262,7 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
                             style: AppTypography.bodyMedium,
                           ),
                           Text(
-                            'Kirim notif otomatis saat rilis APK baru',
+                            'Cek otomatis di latar belakang tiap 15 mnt meski app ditutup',
                             style: AppTypography.micro,
                           ),
                         ],

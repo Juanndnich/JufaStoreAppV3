@@ -1646,6 +1646,52 @@ class $SalesTransactionsTable extends SalesTransactions
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _customerWhatsappMeta = const VerificationMeta(
+    'customerWhatsapp',
+  );
+  @override
+  late final GeneratedColumn<String> customerWhatsapp = GeneratedColumn<String>(
+    'customer_whatsapp',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expiryDateMeta = const VerificationMeta(
+    'expiryDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> expiryDate = GeneratedColumn<DateTime>(
+    'expiry_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paymentStatusMeta = const VerificationMeta(
+    'paymentStatus',
+  );
+  @override
+  late final GeneratedColumn<String> paymentStatus = GeneratedColumn<String>(
+    'payment_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('paid'),
+  );
+  static const VerificationMeta _paidAmountMeta = const VerificationMeta(
+    'paidAmount',
+  );
+  @override
+  late final GeneratedColumn<int> paidAmount = GeneratedColumn<int>(
+    'paid_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1672,6 +1718,10 @@ class $SalesTransactionsTable extends SalesTransactions
     profitAmount,
     saleDate,
     notes,
+    customerWhatsapp,
+    expiryDate,
+    paymentStatus,
+    paidAmount,
     createdAt,
   ];
   @override
@@ -1778,6 +1828,36 @@ class $SalesTransactionsTable extends SalesTransactions
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('customer_whatsapp')) {
+      context.handle(
+        _customerWhatsappMeta,
+        customerWhatsapp.isAcceptableOrUnknown(
+          data['customer_whatsapp']!,
+          _customerWhatsappMeta,
+        ),
+      );
+    }
+    if (data.containsKey('expiry_date')) {
+      context.handle(
+        _expiryDateMeta,
+        expiryDate.isAcceptableOrUnknown(data['expiry_date']!, _expiryDateMeta),
+      );
+    }
+    if (data.containsKey('payment_status')) {
+      context.handle(
+        _paymentStatusMeta,
+        paymentStatus.isAcceptableOrUnknown(
+          data['payment_status']!,
+          _paymentStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('paid_amount')) {
+      context.handle(
+        _paidAmountMeta,
+        paidAmount.isAcceptableOrUnknown(data['paid_amount']!, _paidAmountMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1848,6 +1928,24 @@ class $SalesTransactionsTable extends SalesTransactions
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       ),
+      customerWhatsapp: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}customer_whatsapp'],
+      ),
+      expiryDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}expiry_date'],
+      ),
+      paymentStatus:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}payment_status'],
+          )!,
+      paidAmount:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}paid_amount'],
+          )!,
       createdAt:
           attachedDatabase.typeMapping.read(
             DriftSqlType.dateTime,
@@ -1878,6 +1976,12 @@ class SalesTransaction extends DataClass
   final int profitAmount;
   final DateTime saleDate;
   final String? notes;
+  final String? customerWhatsapp;
+  final DateTime? expiryDate;
+
+  /// 'paid' or 'unpaid'
+  final String paymentStatus;
+  final int paidAmount;
   final DateTime createdAt;
   const SalesTransaction({
     required this.id,
@@ -1892,6 +1996,10 @@ class SalesTransaction extends DataClass
     required this.profitAmount,
     required this.saleDate,
     this.notes,
+    this.customerWhatsapp,
+    this.expiryDate,
+    required this.paymentStatus,
+    required this.paidAmount,
     required this.createdAt,
   });
   @override
@@ -1919,6 +2027,14 @@ class SalesTransaction extends DataClass
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
     }
+    if (!nullToAbsent || customerWhatsapp != null) {
+      map['customer_whatsapp'] = Variable<String>(customerWhatsapp);
+    }
+    if (!nullToAbsent || expiryDate != null) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate);
+    }
+    map['payment_status'] = Variable<String>(paymentStatus);
+    map['paid_amount'] = Variable<int>(paidAmount);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -1950,6 +2066,16 @@ class SalesTransaction extends DataClass
       saleDate: Value(saleDate),
       notes:
           notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      customerWhatsapp:
+          customerWhatsapp == null && nullToAbsent
+              ? const Value.absent()
+              : Value(customerWhatsapp),
+      expiryDate:
+          expiryDate == null && nullToAbsent
+              ? const Value.absent()
+              : Value(expiryDate),
+      paymentStatus: Value(paymentStatus),
+      paidAmount: Value(paidAmount),
       createdAt: Value(createdAt),
     );
   }
@@ -1972,6 +2098,10 @@ class SalesTransaction extends DataClass
       profitAmount: serializer.fromJson<int>(json['profitAmount']),
       saleDate: serializer.fromJson<DateTime>(json['saleDate']),
       notes: serializer.fromJson<String?>(json['notes']),
+      customerWhatsapp: serializer.fromJson<String?>(json['customerWhatsapp']),
+      expiryDate: serializer.fromJson<DateTime?>(json['expiryDate']),
+      paymentStatus: serializer.fromJson<String>(json['paymentStatus']),
+      paidAmount: serializer.fromJson<int>(json['paidAmount']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1991,6 +2121,10 @@ class SalesTransaction extends DataClass
       'profitAmount': serializer.toJson<int>(profitAmount),
       'saleDate': serializer.toJson<DateTime>(saleDate),
       'notes': serializer.toJson<String?>(notes),
+      'customerWhatsapp': serializer.toJson<String?>(customerWhatsapp),
+      'expiryDate': serializer.toJson<DateTime?>(expiryDate),
+      'paymentStatus': serializer.toJson<String>(paymentStatus),
+      'paidAmount': serializer.toJson<int>(paidAmount),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2008,6 +2142,10 @@ class SalesTransaction extends DataClass
     int? profitAmount,
     DateTime? saleDate,
     Value<String?> notes = const Value.absent(),
+    Value<String?> customerWhatsapp = const Value.absent(),
+    Value<DateTime?> expiryDate = const Value.absent(),
+    String? paymentStatus,
+    int? paidAmount,
     DateTime? createdAt,
   }) => SalesTransaction(
     id: id ?? this.id,
@@ -2024,6 +2162,13 @@ class SalesTransaction extends DataClass
     profitAmount: profitAmount ?? this.profitAmount,
     saleDate: saleDate ?? this.saleDate,
     notes: notes.present ? notes.value : this.notes,
+    customerWhatsapp:
+        customerWhatsapp.present
+            ? customerWhatsapp.value
+            : this.customerWhatsapp,
+    expiryDate: expiryDate.present ? expiryDate.value : this.expiryDate,
+    paymentStatus: paymentStatus ?? this.paymentStatus,
+    paidAmount: paidAmount ?? this.paidAmount,
     createdAt: createdAt ?? this.createdAt,
   );
   SalesTransaction copyWithCompanion(SalesTransactionsCompanion data) {
@@ -2053,6 +2198,18 @@ class SalesTransaction extends DataClass
               : this.profitAmount,
       saleDate: data.saleDate.present ? data.saleDate.value : this.saleDate,
       notes: data.notes.present ? data.notes.value : this.notes,
+      customerWhatsapp:
+          data.customerWhatsapp.present
+              ? data.customerWhatsapp.value
+              : this.customerWhatsapp,
+      expiryDate:
+          data.expiryDate.present ? data.expiryDate.value : this.expiryDate,
+      paymentStatus:
+          data.paymentStatus.present
+              ? data.paymentStatus.value
+              : this.paymentStatus,
+      paidAmount:
+          data.paidAmount.present ? data.paidAmount.value : this.paidAmount,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2072,6 +2229,10 @@ class SalesTransaction extends DataClass
           ..write('profitAmount: $profitAmount, ')
           ..write('saleDate: $saleDate, ')
           ..write('notes: $notes, ')
+          ..write('customerWhatsapp: $customerWhatsapp, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('paymentStatus: $paymentStatus, ')
+          ..write('paidAmount: $paidAmount, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2091,6 +2252,10 @@ class SalesTransaction extends DataClass
     profitAmount,
     saleDate,
     notes,
+    customerWhatsapp,
+    expiryDate,
+    paymentStatus,
+    paidAmount,
     createdAt,
   );
   @override
@@ -2109,6 +2274,10 @@ class SalesTransaction extends DataClass
           other.profitAmount == this.profitAmount &&
           other.saleDate == this.saleDate &&
           other.notes == this.notes &&
+          other.customerWhatsapp == this.customerWhatsapp &&
+          other.expiryDate == this.expiryDate &&
+          other.paymentStatus == this.paymentStatus &&
+          other.paidAmount == this.paidAmount &&
           other.createdAt == this.createdAt);
 }
 
@@ -2125,6 +2294,10 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
   final Value<int> profitAmount;
   final Value<DateTime> saleDate;
   final Value<String?> notes;
+  final Value<String?> customerWhatsapp;
+  final Value<DateTime?> expiryDate;
+  final Value<String> paymentStatus;
+  final Value<int> paidAmount;
   final Value<DateTime> createdAt;
   const SalesTransactionsCompanion({
     this.id = const Value.absent(),
@@ -2139,6 +2312,10 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
     this.profitAmount = const Value.absent(),
     this.saleDate = const Value.absent(),
     this.notes = const Value.absent(),
+    this.customerWhatsapp = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.paymentStatus = const Value.absent(),
+    this.paidAmount = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   SalesTransactionsCompanion.insert({
@@ -2154,6 +2331,10 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
     this.profitAmount = const Value.absent(),
     required DateTime saleDate,
     this.notes = const Value.absent(),
+    this.customerWhatsapp = const Value.absent(),
+    this.expiryDate = const Value.absent(),
+    this.paymentStatus = const Value.absent(),
+    this.paidAmount = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : saleType = Value(saleType),
        productName = Value(productName),
@@ -2172,6 +2353,10 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
     Expression<int>? profitAmount,
     Expression<DateTime>? saleDate,
     Expression<String>? notes,
+    Expression<String>? customerWhatsapp,
+    Expression<DateTime>? expiryDate,
+    Expression<String>? paymentStatus,
+    Expression<int>? paidAmount,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2187,6 +2372,10 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
       if (profitAmount != null) 'profit_amount': profitAmount,
       if (saleDate != null) 'sale_date': saleDate,
       if (notes != null) 'notes': notes,
+      if (customerWhatsapp != null) 'customer_whatsapp': customerWhatsapp,
+      if (expiryDate != null) 'expiry_date': expiryDate,
+      if (paymentStatus != null) 'payment_status': paymentStatus,
+      if (paidAmount != null) 'paid_amount': paidAmount,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2204,6 +2393,10 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
     Value<int>? profitAmount,
     Value<DateTime>? saleDate,
     Value<String?>? notes,
+    Value<String?>? customerWhatsapp,
+    Value<DateTime?>? expiryDate,
+    Value<String>? paymentStatus,
+    Value<int>? paidAmount,
     Value<DateTime>? createdAt,
   }) {
     return SalesTransactionsCompanion(
@@ -2219,6 +2412,10 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
       profitAmount: profitAmount ?? this.profitAmount,
       saleDate: saleDate ?? this.saleDate,
       notes: notes ?? this.notes,
+      customerWhatsapp: customerWhatsapp ?? this.customerWhatsapp,
+      expiryDate: expiryDate ?? this.expiryDate,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paidAmount: paidAmount ?? this.paidAmount,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -2262,6 +2459,18 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (customerWhatsapp.present) {
+      map['customer_whatsapp'] = Variable<String>(customerWhatsapp.value);
+    }
+    if (expiryDate.present) {
+      map['expiry_date'] = Variable<DateTime>(expiryDate.value);
+    }
+    if (paymentStatus.present) {
+      map['payment_status'] = Variable<String>(paymentStatus.value);
+    }
+    if (paidAmount.present) {
+      map['paid_amount'] = Variable<int>(paidAmount.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2283,6 +2492,10 @@ class SalesTransactionsCompanion extends UpdateCompanion<SalesTransaction> {
           ..write('profitAmount: $profitAmount, ')
           ..write('saleDate: $saleDate, ')
           ..write('notes: $notes, ')
+          ..write('customerWhatsapp: $customerWhatsapp, ')
+          ..write('expiryDate: $expiryDate, ')
+          ..write('paymentStatus: $paymentStatus, ')
+          ..write('paidAmount: $paidAmount, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -3601,6 +3814,407 @@ class InvestorsCompanion extends UpdateCompanion<Investor> {
   }
 }
 
+class $InvestorPayoutsTable extends InvestorPayouts
+    with TableInfo<$InvestorPayoutsTable, InvestorPayout> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $InvestorPayoutsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _investorIdMeta = const VerificationMeta(
+    'investorId',
+  );
+  @override
+  late final GeneratedColumn<int> investorId = GeneratedColumn<int>(
+    'investor_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payoutDateMeta = const VerificationMeta(
+    'payoutDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> payoutDate = GeneratedColumn<DateTime>(
+    'payout_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    investorId,
+    amount,
+    payoutDate,
+    notes,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'investor_payouts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<InvestorPayout> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('investor_id')) {
+      context.handle(
+        _investorIdMeta,
+        investorId.isAcceptableOrUnknown(data['investor_id']!, _investorIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_investorIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('payout_date')) {
+      context.handle(
+        _payoutDateMeta,
+        payoutDate.isAcceptableOrUnknown(data['payout_date']!, _payoutDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payoutDateMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  InvestorPayout map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return InvestorPayout(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      investorId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}investor_id'],
+          )!,
+      amount:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}amount'],
+          )!,
+      payoutDate:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}payout_date'],
+          )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $InvestorPayoutsTable createAlias(String alias) {
+    return $InvestorPayoutsTable(attachedDatabase, alias);
+  }
+}
+
+class InvestorPayout extends DataClass implements Insertable<InvestorPayout> {
+  final int id;
+  final int investorId;
+  final int amount;
+  final DateTime payoutDate;
+  final String? notes;
+  final DateTime createdAt;
+  const InvestorPayout({
+    required this.id,
+    required this.investorId,
+    required this.amount,
+    required this.payoutDate,
+    this.notes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['investor_id'] = Variable<int>(investorId);
+    map['amount'] = Variable<int>(amount);
+    map['payout_date'] = Variable<DateTime>(payoutDate);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  InvestorPayoutsCompanion toCompanion(bool nullToAbsent) {
+    return InvestorPayoutsCompanion(
+      id: Value(id),
+      investorId: Value(investorId),
+      amount: Value(amount),
+      payoutDate: Value(payoutDate),
+      notes:
+          notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory InvestorPayout.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return InvestorPayout(
+      id: serializer.fromJson<int>(json['id']),
+      investorId: serializer.fromJson<int>(json['investorId']),
+      amount: serializer.fromJson<int>(json['amount']),
+      payoutDate: serializer.fromJson<DateTime>(json['payoutDate']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'investorId': serializer.toJson<int>(investorId),
+      'amount': serializer.toJson<int>(amount),
+      'payoutDate': serializer.toJson<DateTime>(payoutDate),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  InvestorPayout copyWith({
+    int? id,
+    int? investorId,
+    int? amount,
+    DateTime? payoutDate,
+    Value<String?> notes = const Value.absent(),
+    DateTime? createdAt,
+  }) => InvestorPayout(
+    id: id ?? this.id,
+    investorId: investorId ?? this.investorId,
+    amount: amount ?? this.amount,
+    payoutDate: payoutDate ?? this.payoutDate,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  InvestorPayout copyWithCompanion(InvestorPayoutsCompanion data) {
+    return InvestorPayout(
+      id: data.id.present ? data.id.value : this.id,
+      investorId:
+          data.investorId.present ? data.investorId.value : this.investorId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      payoutDate:
+          data.payoutDate.present ? data.payoutDate.value : this.payoutDate,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestorPayout(')
+          ..write('id: $id, ')
+          ..write('investorId: $investorId, ')
+          ..write('amount: $amount, ')
+          ..write('payoutDate: $payoutDate, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, investorId, amount, payoutDate, notes, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is InvestorPayout &&
+          other.id == this.id &&
+          other.investorId == this.investorId &&
+          other.amount == this.amount &&
+          other.payoutDate == this.payoutDate &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt);
+}
+
+class InvestorPayoutsCompanion extends UpdateCompanion<InvestorPayout> {
+  final Value<int> id;
+  final Value<int> investorId;
+  final Value<int> amount;
+  final Value<DateTime> payoutDate;
+  final Value<String?> notes;
+  final Value<DateTime> createdAt;
+  const InvestorPayoutsCompanion({
+    this.id = const Value.absent(),
+    this.investorId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.payoutDate = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  InvestorPayoutsCompanion.insert({
+    this.id = const Value.absent(),
+    required int investorId,
+    required int amount,
+    required DateTime payoutDate,
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : investorId = Value(investorId),
+       amount = Value(amount),
+       payoutDate = Value(payoutDate);
+  static Insertable<InvestorPayout> custom({
+    Expression<int>? id,
+    Expression<int>? investorId,
+    Expression<int>? amount,
+    Expression<DateTime>? payoutDate,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (investorId != null) 'investor_id': investorId,
+      if (amount != null) 'amount': amount,
+      if (payoutDate != null) 'payout_date': payoutDate,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  InvestorPayoutsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? investorId,
+    Value<int>? amount,
+    Value<DateTime>? payoutDate,
+    Value<String?>? notes,
+    Value<DateTime>? createdAt,
+  }) {
+    return InvestorPayoutsCompanion(
+      id: id ?? this.id,
+      investorId: investorId ?? this.investorId,
+      amount: amount ?? this.amount,
+      payoutDate: payoutDate ?? this.payoutDate,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (investorId.present) {
+      map['investor_id'] = Variable<int>(investorId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (payoutDate.present) {
+      map['payout_date'] = Variable<DateTime>(payoutDate.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('InvestorPayoutsCompanion(')
+          ..write('id: $id, ')
+          ..write('investorId: $investorId, ')
+          ..write('amount: $amount, ')
+          ..write('payoutDate: $payoutDate, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $AppNotificationsTable extends AppNotifications
     with TableInfo<$AppNotificationsTable, AppNotification> {
   @override
@@ -4889,6 +5503,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $SalesTransactionsTable(this);
   late final $WebOrdersTable webOrders = $WebOrdersTable(this);
   late final $InvestorsTable investors = $InvestorsTable(this);
+  late final $InvestorPayoutsTable investorPayouts = $InvestorPayoutsTable(
+    this,
+  );
   late final $AppNotificationsTable appNotifications = $AppNotificationsTable(
     this,
   );
@@ -4913,6 +5530,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     salesTransactions,
     webOrders,
     investors,
+    investorPayouts,
     appNotifications,
     premiumAppProducts,
     saleBatchAllocations,
@@ -5651,6 +6269,10 @@ typedef $$SalesTransactionsTableCreateCompanionBuilder =
       Value<int> profitAmount,
       required DateTime saleDate,
       Value<String?> notes,
+      Value<String?> customerWhatsapp,
+      Value<DateTime?> expiryDate,
+      Value<String> paymentStatus,
+      Value<int> paidAmount,
       Value<DateTime> createdAt,
     });
 typedef $$SalesTransactionsTableUpdateCompanionBuilder =
@@ -5667,6 +6289,10 @@ typedef $$SalesTransactionsTableUpdateCompanionBuilder =
       Value<int> profitAmount,
       Value<DateTime> saleDate,
       Value<String?> notes,
+      Value<String?> customerWhatsapp,
+      Value<DateTime?> expiryDate,
+      Value<String> paymentStatus,
+      Value<int> paidAmount,
       Value<DateTime> createdAt,
     });
 
@@ -5736,6 +6362,26 @@ class $$SalesTransactionsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customerWhatsapp => $composableBuilder(
+    column: $table.customerWhatsapp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidAmount => $composableBuilder(
+    column: $table.paidAmount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5814,6 +6460,26 @@ class $$SalesTransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get customerWhatsapp => $composableBuilder(
+    column: $table.customerWhatsapp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidAmount => $composableBuilder(
+    column: $table.paidAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5879,6 +6545,26 @@ class $$SalesTransactionsTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get customerWhatsapp => $composableBuilder(
+    column: $table.customerWhatsapp,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get expiryDate => $composableBuilder(
+    column: $table.expiryDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paidAmount => $composableBuilder(
+    column: $table.paidAmount,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 }
@@ -5941,6 +6627,10 @@ class $$SalesTransactionsTableTableManager
                 Value<int> profitAmount = const Value.absent(),
                 Value<DateTime> saleDate = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
+                Value<String?> customerWhatsapp = const Value.absent(),
+                Value<DateTime?> expiryDate = const Value.absent(),
+                Value<String> paymentStatus = const Value.absent(),
+                Value<int> paidAmount = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => SalesTransactionsCompanion(
                 id: id,
@@ -5955,6 +6645,10 @@ class $$SalesTransactionsTableTableManager
                 profitAmount: profitAmount,
                 saleDate: saleDate,
                 notes: notes,
+                customerWhatsapp: customerWhatsapp,
+                expiryDate: expiryDate,
+                paymentStatus: paymentStatus,
+                paidAmount: paidAmount,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -5971,6 +6665,10 @@ class $$SalesTransactionsTableTableManager
                 Value<int> profitAmount = const Value.absent(),
                 required DateTime saleDate,
                 Value<String?> notes = const Value.absent(),
+                Value<String?> customerWhatsapp = const Value.absent(),
+                Value<DateTime?> expiryDate = const Value.absent(),
+                Value<String> paymentStatus = const Value.absent(),
+                Value<int> paidAmount = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => SalesTransactionsCompanion.insert(
                 id: id,
@@ -5985,6 +6683,10 @@ class $$SalesTransactionsTableTableManager
                 profitAmount: profitAmount,
                 saleDate: saleDate,
                 notes: notes,
+                customerWhatsapp: customerWhatsapp,
+                expiryDate: expiryDate,
+                paymentStatus: paymentStatus,
+                paidAmount: paidAmount,
                 createdAt: createdAt,
               ),
           withReferenceMapper:
@@ -6640,6 +7342,243 @@ typedef $$InvestorsTableProcessedTableManager =
       $$InvestorsTableUpdateCompanionBuilder,
       (Investor, BaseReferences<_$AppDatabase, $InvestorsTable, Investor>),
       Investor,
+      PrefetchHooks Function()
+    >;
+typedef $$InvestorPayoutsTableCreateCompanionBuilder =
+    InvestorPayoutsCompanion Function({
+      Value<int> id,
+      required int investorId,
+      required int amount,
+      required DateTime payoutDate,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+    });
+typedef $$InvestorPayoutsTableUpdateCompanionBuilder =
+    InvestorPayoutsCompanion Function({
+      Value<int> id,
+      Value<int> investorId,
+      Value<int> amount,
+      Value<DateTime> payoutDate,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+    });
+
+class $$InvestorPayoutsTableFilterComposer
+    extends Composer<_$AppDatabase, $InvestorPayoutsTable> {
+  $$InvestorPayoutsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get investorId => $composableBuilder(
+    column: $table.investorId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get payoutDate => $composableBuilder(
+    column: $table.payoutDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$InvestorPayoutsTableOrderingComposer
+    extends Composer<_$AppDatabase, $InvestorPayoutsTable> {
+  $$InvestorPayoutsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get investorId => $composableBuilder(
+    column: $table.investorId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get payoutDate => $composableBuilder(
+    column: $table.payoutDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$InvestorPayoutsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $InvestorPayoutsTable> {
+  $$InvestorPayoutsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get investorId => $composableBuilder(
+    column: $table.investorId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get payoutDate => $composableBuilder(
+    column: $table.payoutDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$InvestorPayoutsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $InvestorPayoutsTable,
+          InvestorPayout,
+          $$InvestorPayoutsTableFilterComposer,
+          $$InvestorPayoutsTableOrderingComposer,
+          $$InvestorPayoutsTableAnnotationComposer,
+          $$InvestorPayoutsTableCreateCompanionBuilder,
+          $$InvestorPayoutsTableUpdateCompanionBuilder,
+          (
+            InvestorPayout,
+            BaseReferences<
+              _$AppDatabase,
+              $InvestorPayoutsTable,
+              InvestorPayout
+            >,
+          ),
+          InvestorPayout,
+          PrefetchHooks Function()
+        > {
+  $$InvestorPayoutsTableTableManager(
+    _$AppDatabase db,
+    $InvestorPayoutsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () =>
+                  $$InvestorPayoutsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer:
+              () => $$InvestorPayoutsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$InvestorPayoutsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> investorId = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<DateTime> payoutDate = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => InvestorPayoutsCompanion(
+                id: id,
+                investorId: investorId,
+                amount: amount,
+                payoutDate: payoutDate,
+                notes: notes,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int investorId,
+                required int amount,
+                required DateTime payoutDate,
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => InvestorPayoutsCompanion.insert(
+                id: id,
+                investorId: investorId,
+                amount: amount,
+                payoutDate: payoutDate,
+                notes: notes,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$InvestorPayoutsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $InvestorPayoutsTable,
+      InvestorPayout,
+      $$InvestorPayoutsTableFilterComposer,
+      $$InvestorPayoutsTableOrderingComposer,
+      $$InvestorPayoutsTableAnnotationComposer,
+      $$InvestorPayoutsTableCreateCompanionBuilder,
+      $$InvestorPayoutsTableUpdateCompanionBuilder,
+      (
+        InvestorPayout,
+        BaseReferences<_$AppDatabase, $InvestorPayoutsTable, InvestorPayout>,
+      ),
+      InvestorPayout,
       PrefetchHooks Function()
     >;
 typedef $$AppNotificationsTableCreateCompanionBuilder =
@@ -7392,6 +8331,8 @@ class $AppDatabaseManager {
       $$WebOrdersTableTableManager(_db, _db.webOrders);
   $$InvestorsTableTableManager get investors =>
       $$InvestorsTableTableManager(_db, _db.investors);
+  $$InvestorPayoutsTableTableManager get investorPayouts =>
+      $$InvestorPayoutsTableTableManager(_db, _db.investorPayouts);
   $$AppNotificationsTableTableManager get appNotifications =>
       $$AppNotificationsTableTableManager(_db, _db.appNotifications);
   $$PremiumAppProductsTableTableManager get premiumAppProducts =>

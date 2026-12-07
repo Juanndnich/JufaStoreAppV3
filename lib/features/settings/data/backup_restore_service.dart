@@ -21,12 +21,13 @@ class BackupRestoreService {
     final sales = await _db.salesDao.getAllSales();
     final webOrders = await _db.salesDao.getAllWebOrders();
     final investors = await _db.investorDao.getAllInvestors();
+    final investorPayouts = await _db.investorDao.getAllPayouts();
     final notifications = await _db.select(_db.appNotifications).get();
     final premiumProducts = await _db.premiumAppDao.getAllProducts();
 
     final payload = {
       'app': 'jufa_store',
-      'schemaVersion': 3,
+      'schemaVersion': 4,
       'exportedAt': DateTime.now().toIso8601String(),
       'preferences': {
         'profileName': _prefs.profileName,
@@ -34,6 +35,7 @@ class BackupRestoreService {
         'adminWhatsapp': _prefs.adminWhatsapp,
         'profileBio': _prefs.profileBio,
         'sellRate': _prefs.sellRate,
+        'lowStockThreshold': _prefs.lowStockThreshold,
         'gamepassTax': _prefs.isGamepassTaxEnabled,
         'themeModeKey': _prefs.themeModeKey,
         'accentHex1': _prefs.accentHex1,
@@ -89,6 +91,10 @@ class BackupRestoreService {
                   'profitAmount': s.profitAmount,
                   'saleDate': s.saleDate.toIso8601String(),
                   'notes': s.notes,
+                  'customerWhatsapp': s.customerWhatsapp,
+                  'expiryDate': s.expiryDate?.toIso8601String(),
+                  'paymentStatus': s.paymentStatus,
+                  'paidAmount': s.paidAmount,
                 },
               )
               .toList(),
@@ -113,6 +119,7 @@ class BackupRestoreService {
           investors
               .map(
                 (inv) => {
+                  'legacyId': inv.id,
                   'name': inv.name,
                   'capitalAmount': inv.capitalAmount,
                   'profitShareScheme': inv.profitShareScheme,
@@ -121,6 +128,17 @@ class BackupRestoreService {
                   'targetReturnDate': inv.targetReturnDate?.toIso8601String(),
                   'isReturned': inv.isReturned,
                   'notes': inv.notes,
+                },
+              )
+              .toList(),
+      'investorPayouts':
+          investorPayouts
+              .map(
+                (p) => {
+                  'investorLegacyId': p.investorId,
+                  'amount': p.amount,
+                  'payoutDate': p.payoutDate.toIso8601String(),
+                  'notes': p.notes,
                 },
               )
               .toList(),
@@ -253,6 +271,16 @@ class BackupRestoreService {
             profitAmount: Value((item['profitAmount'] as int?) ?? 0),
             saleDate: DateTime.parse(item['saleDate'] as String),
             notes: Value(item['notes'] as String?),
+            customerWhatsapp: Value(item['customerWhatsapp'] as String?),
+            expiryDate: Value(
+              item['expiryDate'] != null
+                  ? DateTime.parse(item['expiryDate'] as String)
+                  : null,
+            ),
+            paymentStatus: Value((item['paymentStatus'] as String?) ?? 'paid'),
+            paidAmount: Value(
+              (item['paidAmount'] as int?) ?? (item['totalPrice'] as int),
+            ),
           ),
         );
       }
@@ -276,8 +304,9 @@ class BackupRestoreService {
       }
 
       final investors = (data['investors'] as List<dynamic>?) ?? [];
+      final investorIdMap = <int, int>{};
       for (final item in investors.cast<Map<String, dynamic>>()) {
-        await _db.investorDao.insertInvestor(
+        final newId = await _db.investorDao.insertInvestor(
           InvestorsCompanion.insert(
             name: item['name'] as String,
             capitalAmount: item['capitalAmount'] as int,
@@ -292,6 +321,25 @@ class BackupRestoreService {
                   : null,
             ),
             isReturned: Value((item['isReturned'] as bool?) ?? false),
+            notes: Value(item['notes'] as String?),
+          ),
+        );
+        final legacyId = item['legacyId'] as int?;
+        if (legacyId != null) {
+          investorIdMap[legacyId] = newId;
+        }
+      }
+
+      final payouts = (data['investorPayouts'] as List<dynamic>?) ?? [];
+      for (final item in payouts.cast<Map<String, dynamic>>()) {
+        final legacyInvId = item['investorLegacyId'] as int?;
+        final mappedId = legacyInvId != null ? investorIdMap[legacyInvId] : null;
+        if (mappedId == null) continue;
+        await _db.investorDao.insertPayout(
+          InvestorPayoutsCompanion.insert(
+            investorId: mappedId,
+            amount: item['amount'] as int,
+            payoutDate: DateTime.parse(item['payoutDate'] as String),
             notes: Value(item['notes'] as String?),
           ),
         );
@@ -348,6 +396,9 @@ class BackupRestoreService {
       }
       if (prefMap['sellRate'] is num) {
         await _prefs.setSellRate((prefMap['sellRate'] as num).toDouble());
+      }
+      if (prefMap['lowStockThreshold'] is int) {
+        await _prefs.setLowStockThreshold(prefMap['lowStockThreshold'] as int);
       }
       if (prefMap['gamepassTax'] is bool) {
         await _prefs.setGamepassTaxEnabled(prefMap['gamepassTax'] as bool);

@@ -10,6 +10,9 @@ class InvestorRepository {
   Stream<List<Investor>> watchAllInvestors() =>
       _db.investorDao.watchAllInvestors();
 
+  Stream<List<InvestorPayout>> watchAllPayouts() =>
+      _db.investorDao.watchAllPayouts();
+
   Future<int> addInvestor({
     required String name,
     required int capitalAmount,
@@ -31,6 +34,24 @@ class InvestorRepository {
       ),
     );
   }
+
+  Future<int> recordPayout({
+    required int investorId,
+    required int amount,
+    required DateTime payoutDate,
+    String? notes,
+  }) {
+    return _db.investorDao.insertPayout(
+      InvestorPayoutsCompanion.insert(
+        investorId: investorId,
+        amount: amount,
+        payoutDate: payoutDate,
+        notes: Value(notes?.trim().isEmpty == true ? null : notes?.trim()),
+      ),
+    );
+  }
+
+  Future<void> deletePayout(int id) => _db.investorDao.deletePayoutById(id);
 
   Future<void> markReturned(int id) => _db.investorDao.markReturned(id);
 

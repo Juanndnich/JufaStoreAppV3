@@ -218,6 +218,25 @@ class StockRepository {
 
   Future<void> markLoanPaid(int batchId) => _db.stockDao.markLoanPaid(batchId);
 
+  Future<bool> updateBatchDetails({
+    required StockBatche batch,
+    required String sourceName,
+    String? notes,
+    DateTime? loanDate,
+    DateTime? dueDate,
+  }) {
+    final trimmedNotes = notes?.trim();
+    final updated = batch.copyWith(
+      sourceName: sourceName.trim(),
+      notes: Value(
+        trimmedNotes == null || trimmedNotes.isEmpty ? null : trimmedNotes,
+      ),
+      loanDate: Value(loanDate),
+      dueDate: Value(dueDate),
+    );
+    return _db.stockDao.updateBatch(updated);
+  }
+
   Future<void> deleteBatch(int batchId) =>
       _db.stockDao.deleteBatchById(batchId);
 }

@@ -31,4 +31,7 @@ class AppRoutes {
   static const String themeSettings = '/theme-settings';
   static const String notifications = '/notifications';
   static const String premiumCatalog = '/premium-catalog';
+  static const String subscriptions = '/subscriptions';
+  static const String unpaidSales = '/unpaid-sales';
+  static const String monthlyReport = '/monthly-report';
 }

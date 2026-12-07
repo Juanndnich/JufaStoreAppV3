@@ -16,9 +16,12 @@ import '../../features/onboarding/presentation/screens/splash_screen.dart';
 import '../../features/onboarding/presentation/screens/welcome_landing_screen.dart';
 import '../../features/premium_catalog/presentation/screens/premium_catalog_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/reports/presentation/screens/monthly_report_screen.dart';
 import '../../features/sales/presentation/screens/record_sale_screen.dart';
 import '../../features/sales/presentation/screens/sale_detail_screen.dart';
 import '../../features/sales/presentation/screens/sales_history_screen.dart';
+import '../../features/sales/presentation/screens/subscriptions_screen.dart';
+import '../../features/sales/presentation/screens/unpaid_sales_screen.dart';
 import '../../features/settings/presentation/screens/app_settings_screen.dart';
 import '../../features/settings/presentation/screens/backup_sync_screen.dart';
 import '../../features/settings/presentation/screens/more_menu_screen.dart';
@@ -307,6 +310,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             (context, state) => AppMotion.buildTransitionPage(
               key: state.pageKey,
               child: const PremiumCatalogScreen(),
+            ),
+      ),
+      GoRoute(
+        path: AppRoutes.subscriptions,
+        pageBuilder:
+            (context, state) => AppMotion.buildTransitionPage(
+              key: state.pageKey,
+              child: const SubscriptionsScreen(),
+            ),
+      ),
+      GoRoute(
+        path: AppRoutes.unpaidSales,
+        pageBuilder:
+            (context, state) => AppMotion.buildTransitionPage(
+              key: state.pageKey,
+              child: const UnpaidSalesScreen(),
+            ),
+      ),
+      GoRoute(
+        path: AppRoutes.monthlyReport,
+        pageBuilder:
+            (context, state) => AppMotion.buildTransitionPage(
+              key: state.pageKey,
+              child: const MonthlyReportScreen(),
             ),
       ),
     ],

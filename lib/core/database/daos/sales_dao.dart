@@ -38,6 +38,15 @@ class SalesDao extends DatabaseAccessor<AppDatabase> with _$SalesDaoMixin {
     return (delete(salesTransactions)..where((t) => t.id.equals(id))).go();
   }
 
+  Future<void> markSalePaid(int id, int totalPrice) {
+    return (update(salesTransactions)..where((t) => t.id.equals(id))).write(
+      SalesTransactionsCompanion(
+        paymentStatus: const Value('paid'),
+        paidAmount: Value(totalPrice),
+      ),
+    );
+  }
+
   Future<int> insertSaleAllocation(SaleBatchAllocationsCompanion entry) {
     return into(saleBatchAllocations).insert(entry);
   }

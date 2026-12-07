@@ -122,6 +122,39 @@ class SmartReminderService {
         );
       }
 
+      // 4. App Premium subscriptions expiring within 2 days
+      final sales = await _db.salesDao.getAllSales();
+      for (final s in sales) {
+        if (s.saleType != 'premium_app' || s.expiryDate == null) continue;
+        final exp = DateTime(
+          s.expiryDate!.year,
+          s.expiryDate!.month,
+          s.expiryDate!.day,
+        );
+        final daysLeft = exp.difference(today).inDays;
+        if (daysLeft >= 0 && daysLeft <= 2) {
+          final status =
+              daysLeft == 0
+                  ? 'berakhir HARI INI'
+                  : 'berakhir $daysLeft hari lagi';
+          final title = 'Perpanjangan App: ${s.productName}';
+          final body =
+              'Langganan ${s.productName} $status (${DateFormatter.shortDate(exp)}). Ketuk untuk follow-up WA pelanggan.';
+          await _notifRepo.addNotification(
+            title: title,
+            body: body,
+            category: 'subscription',
+            payload: AppRoutes.subscriptions,
+          );
+          await _localNotif.showReminder(
+            id: notifId++,
+            title: title,
+            body: body,
+            payload: AppRoutes.subscriptions,
+          );
+        }
+      }
+
       await _prefs.setLastReminderCheckDate(todayKey);
     } catch (_) {
       // Ignore silent reminder failures

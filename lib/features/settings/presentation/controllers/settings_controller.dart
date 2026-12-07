@@ -9,6 +9,14 @@ final pinLockEnabledProvider = StateProvider<bool>((ref) {
   return ref.watch(preferencesServiceProvider).isPinLockEnabled;
 });
 
+final biometricEnabledProvider = StateProvider<bool>((ref) {
+  return ref.watch(preferencesServiceProvider).isBiometricEnabled;
+});
+
+final lowStockThresholdProvider = StateProvider<int>((ref) {
+  return ref.watch(preferencesServiceProvider).lowStockThreshold;
+});
+
 final gamepassTaxEnabledProvider = StateProvider<bool>((ref) {
   return ref.watch(preferencesServiceProvider).isGamepassTaxEnabled;
 });

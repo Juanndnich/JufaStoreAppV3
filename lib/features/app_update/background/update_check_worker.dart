@@ -4,6 +4,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/services/local_notification_service.dart';
 import '../../../core/services/preferences_service.dart';
 import '../data/github_release_service.dart';
+import '../data/native_update_bridge.dart';
 
 typedef UpdateNotificationRecorder =
     Future<void> Function({
@@ -27,7 +28,13 @@ class UpdateCheckWorker {
     _periodicTimer?.cancel();
     _periodicTimer = null;
 
-    if (!enabled) return;
+    if (!enabled) {
+      await NativeUpdateBridge.cancelBackgroundCheck();
+      return;
+    }
+
+    // Schedule native Android WorkManager periodic check (runs even when closed).
+    await NativeUpdateBridge.scheduleBackgroundCheck();
 
     // Silent check shortly after launch and periodically while active.
     unawaited(checkSilentlyAndNotify());

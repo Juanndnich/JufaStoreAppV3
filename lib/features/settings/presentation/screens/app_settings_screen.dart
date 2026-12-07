@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/services/biometric_service.dart';
 import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme_ext.dart';
@@ -26,11 +27,13 @@ class AppSettingsScreen extends ConsumerStatefulWidget {
 
 class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
   late final TextEditingController _sellRateCtrl;
+  late final TextEditingController _lowStockCtrl;
 
   @override
   void initState() {
     super.initState();
-    final rate = ref.read(preferencesServiceProvider).sellRate;
+    final prefs = ref.read(preferencesServiceProvider);
+    final rate = prefs.sellRate;
     _sellRateCtrl = TextEditingController(
       text:
           rate > 0
@@ -39,11 +42,15 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                   : rate.toString())
               : '',
     );
+    _lowStockCtrl = TextEditingController(
+      text: prefs.lowStockThreshold.toString(),
+    );
   }
 
   @override
   void dispose() {
     _sellRateCtrl.dispose();
+    _lowStockCtrl.dispose();
     super.dispose();
   }
 
@@ -59,13 +66,21 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
       );
       return;
     }
-    await ref.read(preferencesServiceProvider).setSellRate(parsed);
+    final thresholdRaw = _lowStockCtrl.text.trim();
+    final threshold =
+        thresholdRaw.isEmpty ? 0 : CurrencyFormatter.parseInt(thresholdRaw);
+
+    final prefs = ref.read(preferencesServiceProvider);
+    await prefs.setSellRate(parsed);
+    await prefs.setLowStockThreshold(threshold < 0 ? 0 : threshold);
     ref.read(dashboardSellRateProvider.notifier).state = parsed;
+    ref.read(lowStockThresholdProvider.notifier).state =
+        threshold < 0 ? 0 : threshold;
     if (!mounted) return;
     await DarkAlertDialog.showMessage(
       context,
       title: 'Pengaturan Disimpan',
-      message: 'Rate jual & pengaturan aplikasi berhasil disimpan.',
+      message: 'Rate jual, batas stok menipis & pengaturan berhasil disimpan.',
       tone: AlertTone.success,
     );
   }
@@ -153,6 +168,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
     final prefs = ref.watch(preferencesServiceProvider);
     final autoSync = ref.watch(autoSyncEnabledProvider);
     final pinLock = ref.watch(pinLockEnabledProvider);
+    final bioEnabled = ref.watch(biometricEnabledProvider);
     final webEnabled = ref.watch(webIntegrationEnabledProvider);
     final updateState = ref.watch(appUpdateControllerProvider);
 
@@ -270,6 +286,21 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                     'Rate modal/beli otomatis mengikuti batch stock aktif saat tambah stock.',
                     style: AppTypography.micro,
                   ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Batas Peringatan Stok Menipis (R\$)',
+                    style: AppTypography.label,
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _lowStockCtrl,
+                    keyboardType: TextInputType.number,
+                    style: AppTypography.bodyMedium,
+                    decoration: const InputDecoration(
+                      hintText: 'Contoh: 1000 (isi 0 untuk matikan)',
+                      suffixText: 'R\$',
+                    ),
+                  ),
                   const SizedBox(height: 10),
                   _SwitchRow(
                     title: 'Kunci Aplikasi dengan PIN',
@@ -282,6 +313,40 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                       }
                       await prefs.setPinLockEnabled(v);
                       ref.read(pinLockEnabledProvider.notifier).state = v;
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _SwitchRow(
+                    title: 'Buka Kunci Sidik Jari (Biometrik)',
+                    subtitle: 'Login cepat pakai fingerprint / wajah HP',
+                    value: bioEnabled,
+                    onChanged: (v) async {
+                      if (v) {
+                        final avail =
+                            await ref
+                                .read(biometricServiceProvider)
+                                .isAvailable();
+                        if (!avail) {
+                          if (!context.mounted) return;
+                          await DarkAlertDialog.showMessage(
+                            context,
+                            title: 'Biometrik Tidak Tersedia',
+                            message:
+                                'Pastikan HP Anda memiliki sensor sidik jari/wajah dan sudah diaktifkan di Pengaturan Android.',
+                            tone: AlertTone.warning,
+                          );
+                          return;
+                        }
+                        final authed = await ref
+                            .read(biometricServiceProvider)
+                            .authenticate(
+                              reason:
+                                  'Konfirmasi sidik jari untuk mengaktifkan buka kunci biometrik',
+                            );
+                        if (!authed) return;
+                      }
+                      await prefs.setBiometricEnabled(v);
+                      ref.read(biometricEnabledProvider.notifier).state = v;
                     },
                   ),
                 ],
@@ -439,7 +504,7 @@ class _InfoRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -477,7 +542,7 @@ class _SwitchRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(

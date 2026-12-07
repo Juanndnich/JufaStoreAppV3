@@ -7,6 +7,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/services/local_notification_service.dart';
 import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
+import '../../../app_update/data/native_update_bridge.dart';
 import '../../data/auth_repository.dart';
 import '../controllers/onboarding_controller.dart';
 
@@ -28,7 +29,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   late final Animation<double> _progress;
   late final Animation<double> _exitFade;
 
-  String _versionLabel = 'v1.2.0';
+  String _versionLabel = 'v1.3.0';
 
   @override
   void initState() {
@@ -102,7 +103,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     }
 
     final launchPayload =
-        LocalNotificationService.instance.consumePendingLaunchPayload();
+        LocalNotificationService.instance.consumePendingLaunchPayload() ??
+        await NativeUpdateBridge.consumeInitialRoute();
+    if (!mounted) return;
     if (launchPayload != null && launchPayload.startsWith('/')) {
       ref.read(pendingRouteAfterUnlockProvider.notifier).state = launchPayload;
     }

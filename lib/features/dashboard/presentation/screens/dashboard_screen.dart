@@ -137,6 +137,9 @@ class DashboardScreen extends ConsumerWidget {
     final allSales = ref.watch(allSalesProvider).valueOrNull ?? [];
     final webEnabled = ref.watch(webIntegrationEnabledProvider);
     final pendingOrders = ref.watch(pendingWebOrdersProvider);
+    final unpaidSales = ref.watch(unpaidSalesProvider);
+    final totalReceivables = ref.watch(totalUnpaidReceivablesProvider);
+    final expiringSubs = ref.watch(expiringSoonSubscriptionsProvider);
     final appearance = ref.watch(appAppearanceProvider);
     final unreadNotifs = ref.watch(unreadNotificationCountProvider);
 
@@ -278,6 +281,112 @@ class DashboardScreen extends ConsumerWidget {
                   .animate(delay: AppMotion.cardStagger * 2)
                   .fadeIn(duration: AppMotion.cardEntrance)
                   .slideY(begin: 0.05, end: 0),
+            ],
+            if (unpaidSales.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SurfaceCard(
+                onTap: () => context.push(AppRoutes.unpaidSales),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                borderColor: context.accentBorder,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: context.accentBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        LucideIcons.wallet,
+                        size: 16,
+                        color: context.accentText,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Piutang Kasbon (${unpaidSales.length} Transaksi)',
+                            style: AppTypography.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            'Belum lunas: ${CurrencyFormatter.rupiah(totalReceivables)}',
+                            style: AppTypography.micro,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 16,
+                      color: context.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (expiringSubs.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              SurfaceCard(
+                onTap: () => context.push(AppRoutes.subscriptions),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                borderColor: context.accentBorder,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: context.accentBg,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        LucideIcons.repeat,
+                        size: 16,
+                        color: context.accentText,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Perpanjangan App (${expiringSubs.length} Pelanggan)',
+                            style: AppTypography.bodyMedium.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${expiringSubs.first.productName} segera habis — ketuk follow-up WA',
+                            style: AppTypography.micro,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: 16,
+                      color: context.textSecondary,
+                    ),
+                  ],
+                ),
+              ),
             ],
             const SizedBox(height: 12),
             SalesTrendChartCard(

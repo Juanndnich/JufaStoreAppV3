@@ -11,6 +11,7 @@ import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/duration_parser.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
 import '../../../../core/widgets/micro_badge.dart';
 import '../../../../core/widgets/primary_lime_button.dart';
@@ -82,7 +83,22 @@ class SaleDetailScreen extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        MicroBadge(label: type.label),
+                        Row(
+                          children: [
+                            MicroBadge(label: type.label),
+                            if (sale.paymentStatus == 'unpaid' &&
+                                sale.totalPrice > sale.paidAmount) ...[
+                              const SizedBox(width: 6),
+                              MicroBadge(
+                                label:
+                                    sale.paidAmount > 0
+                                        ? 'DP • Sisa ${CurrencyFormatter.rupiah(sale.totalPrice - sale.paidAmount)}'
+                                        : 'Kasbon',
+                                tone: MicroBadgeTone.warning,
+                              ),
+                            ],
+                          ],
+                        ),
                         Text(
                           DateFormatter.shortDate(sale.saleDate),
                           style: AppTypography.micro,
@@ -148,11 +164,104 @@ class SaleDetailScreen extends ConsumerWidget {
                       label: 'Tanggal Transaksi',
                       value: DateFormatter.dateTime(sale.saleDate),
                     ),
+                    _RowItem(
+                      label: 'Status Pembayaran',
+                      value:
+                          sale.paymentStatus == 'unpaid' &&
+                                  sale.totalPrice > sale.paidAmount
+                              ? 'Belum Lunas (Sisa ${CurrencyFormatter.rupiah(sale.totalPrice - sale.paidAmount)})'
+                              : 'Lunas',
+                      valueColor:
+                          sale.paymentStatus == 'unpaid' &&
+                                  sale.totalPrice > sale.paidAmount
+                              ? AppColors.warningText
+                              : context.accentText,
+                    ),
+                    if (sale.customerWhatsapp != null &&
+                        sale.customerWhatsapp!.isNotEmpty)
+                      _RowItem(
+                        label: 'WhatsApp Pelanggan',
+                        value: sale.customerWhatsapp!,
+                      ),
+                    if (sale.expiryDate != null)
+                      _RowItem(
+                        label: 'Masa Aktif Berakhir',
+                        value: DateFormatter.shortDate(sale.expiryDate!),
+                        valueColor: AppColors.warningText,
+                      ),
                     if (sale.notes != null && sale.notes!.isNotEmpty)
                       _RowItem(label: 'Catatan', value: sale.notes!),
                   ],
                 ),
               ),
+              if (sale.paymentStatus == 'unpaid' &&
+                  sale.totalPrice > sale.paidAmount) ...[
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    if (sale.customerWhatsapp != null &&
+                        sale.customerWhatsapp!.isNotEmpty) ...[
+                      Expanded(
+                        child: SizedBox(
+                          height: 44,
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: AppColors.warningBg,
+                              foregroundColor: AppColors.warningText,
+                              side: BorderSide(color: AppColors.warningBorder),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            icon: const Icon(
+                              LucideIcons.messageCircle,
+                              size: 15,
+                            ),
+                            label: Text(
+                              'Tagih WA',
+                              style: AppTypography.label.copyWith(
+                                color: AppColors.warningText,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            onPressed: () async {
+                              final store =
+                                  ref.read(preferencesServiceProvider).storeName;
+                              final rem = sale.totalPrice - sale.paidAmount;
+                              await DurationParser.openWhatsappChat(
+                                phone: sale.customerWhatsapp!,
+                                message:
+                                    'Halo Kak! Pengingat pelunasan dari *$store* untuk *${sale.productName}*. Sisa tagihan: ${CurrencyFormatter.rupiah(rem)}. Terima kasih!',
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    Expanded(
+                      child: PrimaryLimeButton(
+                        label: 'Tandai Lunas',
+                        height: 44,
+                        onPressed: () async {
+                          final ok = await DarkAlertDialog.showConfirm(
+                            context,
+                            title: 'Tandai Transaksi Lunas?',
+                            message:
+                                'Sisa tagihan ${CurrencyFormatter.rupiah(sale.totalPrice - sale.paidAmount)} akan ditandai sudah lunas.',
+                            confirmLabel: 'Ya, Lunas',
+                            tone: AlertTone.success,
+                          );
+                          if (!ok || !context.mounted) return;
+                          await ref
+                              .read(salesRepositoryProvider)
+                              .markSalePaid(sale.id, sale.totalPrice);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 16),
               PrimaryLimeButton(
                 label: 'Kirim Struk ke WhatsApp',

@@ -34,6 +34,7 @@ class PreferencesService {
   static const String _keyGradientEnabled = 'theme_gradient_enabled';
   static const String _keyLastReminderDate = 'last_reminder_check_date';
   static const String _keyLowStockThreshold = 'low_stock_threshold';
+  static const String _keyBiometricEnabled = 'biometric_unlock_enabled';
 
   // Clean Start defaults: 0 / empty / false where appropriate
   String get profileName => _prefs.getString(_keyProfileName) ?? '';
@@ -154,6 +155,10 @@ class PreferencesService {
   int get lowStockThreshold => _prefs.getInt(_keyLowStockThreshold) ?? 1000;
   Future<void> setLowStockThreshold(int value) =>
       _prefs.setInt(_keyLowStockThreshold, value);
+
+  bool get isBiometricEnabled => _prefs.getBool(_keyBiometricEnabled) ?? false;
+  Future<void> setBiometricEnabled(bool value) =>
+      _prefs.setBool(_keyBiometricEnabled, value);
 }
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {

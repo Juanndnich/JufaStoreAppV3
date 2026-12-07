@@ -24,7 +24,17 @@ class SalesRepository {
     required DateTime saleDate,
     String? robloxUsername,
     String? notes,
+    String? customerWhatsapp,
+    String paymentStatus = 'paid',
+    int? paidAmount,
   }) async {
+    final effectivePaid =
+        paymentStatus == 'unpaid'
+            ? (paidAmount ?? 0).clamp(0, totalPrice)
+            : totalPrice;
+    final effectiveStatus =
+        effectivePaid >= totalPrice ? 'paid' : 'unpaid';
+
     return _db.transaction(() async {
       final deduction = await _stockRepo.deductStockFifo(
         robuxAmount: robuxAmount,
@@ -49,6 +59,13 @@ class SalesRepository {
           profitAmount: Value(profit),
           saleDate: saleDate,
           notes: Value(notes?.trim().isEmpty == true ? null : notes?.trim()),
+          customerWhatsapp: Value(
+            customerWhatsapp?.trim().isEmpty == true
+                ? null
+                : customerWhatsapp?.trim(),
+          ),
+          paymentStatus: Value(effectiveStatus),
+          paidAmount: Value(effectivePaid),
         ),
       );
 
@@ -74,9 +91,20 @@ class SalesRepository {
     required DateTime saleDate,
     int costAmount = 0,
     String? notes,
+    String? customerWhatsapp,
+    DateTime? expiryDate,
+    String paymentStatus = 'paid',
+    int? paidAmount,
   }) {
     final safeCost = costAmount < 0 ? 0 : costAmount;
     final profit = totalPrice - safeCost;
+    final effectivePaid =
+        paymentStatus == 'unpaid'
+            ? (paidAmount ?? 0).clamp(0, totalPrice)
+            : totalPrice;
+    final effectiveStatus =
+        effectivePaid >= totalPrice ? 'paid' : 'unpaid';
+
     return _db.salesDao.insertSale(
       SalesTransactionsCompanion.insert(
         saleType: SaleType.premiumApp.key,
@@ -87,8 +115,20 @@ class SalesRepository {
         profitAmount: Value(profit),
         saleDate: saleDate,
         notes: Value(notes?.trim().isEmpty == true ? null : notes?.trim()),
+        customerWhatsapp: Value(
+          customerWhatsapp?.trim().isEmpty == true
+              ? null
+              : customerWhatsapp?.trim(),
+        ),
+        expiryDate: Value(expiryDate),
+        paymentStatus: Value(effectiveStatus),
+        paidAmount: Value(effectivePaid),
       ),
     );
+  }
+
+  Future<void> markSalePaid(int saleId, int totalPrice) {
+    return _db.salesDao.markSalePaid(saleId, totalPrice);
   }
 
   /// Deletes a sale and automatically restores deducted FIFO Robux stock if allocations exist.
