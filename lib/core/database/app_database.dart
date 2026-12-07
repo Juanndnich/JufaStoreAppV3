@@ -62,6 +62,9 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(salesTransactions, salesTransactions.paymentStatus);
         await m.addColumn(salesTransactions, salesTransactions.paidAmount);
         await m.createTable(investorPayouts);
+        await customStatement(
+          "UPDATE sales_transactions SET paid_amount = total_price WHERE payment_status = 'paid' AND paid_amount = 0",
+        );
       }
     },
   );

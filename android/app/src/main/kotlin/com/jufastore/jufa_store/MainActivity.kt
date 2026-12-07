@@ -13,30 +13,40 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        captureRouteFromIntent(intent)
+        try {
+            captureRouteFromIntent(intent)
+        } catch (_: Throwable) {
+            // Never crash startup on malformed intent extras.
+        }
 
-        val prefs = getSharedPreferences(
-            UpdateCheckBackgroundWorker.PREFS_NAME,
-            Context.MODE_PRIVATE
-        )
-        if (prefs.getBoolean(UpdateCheckBackgroundWorker.KEY_UPDATE_NOTIF_ENABLED, true)) {
-            UpdateCheckBackgroundWorker.schedule(applicationContext)
+        try {
+            val prefs = getSharedPreferences(
+                UpdateCheckBackgroundWorker.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            if (prefs.getBoolean(UpdateCheckBackgroundWorker.KEY_UPDATE_NOTIF_ENABLED, true)) {
+                UpdateCheckBackgroundWorker.schedule(applicationContext)
+            }
+        } catch (_: Throwable) {
+            // Never block or crash app launch if WorkManager fails to initialize on OEM devices.
         }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val route = intent.getStringExtra(UpdateCheckBackgroundWorker.EXTRA_NATIVE_ROUTE)
-        if (!route.isNullOrEmpty()) {
-            intent.removeExtra(UpdateCheckBackgroundWorker.EXTRA_NATIVE_ROUTE)
-            val channel = updateChannel
-            if (channel != null) {
-                channel.invokeMethod("onNativeRoute", route)
-            } else {
-                pendingNativeRoute = route
+        try {
+            val route = intent.getStringExtra(UpdateCheckBackgroundWorker.EXTRA_NATIVE_ROUTE)
+            if (!route.isNullOrEmpty()) {
+                intent.removeExtra(UpdateCheckBackgroundWorker.EXTRA_NATIVE_ROUTE)
+                val channel = updateChannel
+                if (channel != null) {
+                    channel.invokeMethod("onNativeRoute", route)
+                } else {
+                    pendingNativeRoute = route
+                }
             }
-        }
+        } catch (_: Throwable) {}
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -49,12 +59,20 @@ class MainActivity : FlutterFragmentActivity() {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "scheduleBackgroundCheck" -> {
-                    UpdateCheckBackgroundWorker.schedule(applicationContext)
-                    result.success(true)
+                    try {
+                        UpdateCheckBackgroundWorker.schedule(applicationContext)
+                        result.success(true)
+                    } catch (_: Throwable) {
+                        result.success(false)
+                    }
                 }
                 "cancelBackgroundCheck" -> {
-                    UpdateCheckBackgroundWorker.cancel(applicationContext)
-                    result.success(true)
+                    try {
+                        UpdateCheckBackgroundWorker.cancel(applicationContext)
+                        result.success(true)
+                    } catch (_: Throwable) {
+                        result.success(false)
+                    }
                 }
                 "consumeInitialRoute" -> {
                     val route = pendingNativeRoute

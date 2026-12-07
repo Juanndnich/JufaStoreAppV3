@@ -29,7 +29,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   late final Animation<double> _progress;
   late final Animation<double> _exitFade;
 
-  String _versionLabel = 'v1.3.0';
+  String _versionLabel = 'v1.3.1';
 
   @override
   void initState() {
