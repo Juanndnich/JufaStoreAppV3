@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/services/preferences_service.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_controller.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -128,7 +128,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
           children: [
             SurfaceCard(
-              borderColor: AppColors.limeBorder,
+              borderColor: context.accentBorder,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -154,7 +154,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                         child: _MiniStat(
                           label: 'Stock Lokal',
                           value: CurrencyFormatter.robux(totalRobux),
-                          color: AppColors.accentLime,
+                          color: context.accentText,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -198,9 +198,9 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                           height: 44,
                           child: OutlinedButton(
                             style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.badgeLimeBg,
-                              foregroundColor: AppColors.accentLime,
-                              side: BorderSide(color: AppColors.limeBorder),
+                              backgroundColor: context.accentBg,
+                              foregroundColor: context.accentText,
+                              side: BorderSide(color: context.accentBorder),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -209,7 +209,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                             child: Text(
                               'Ekspor Backup',
                               style: AppTypography.label.copyWith(
-                                color: AppColors.accentLime,
+                                color: context.accentText,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -222,11 +222,9 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                           height: 44,
                           child: OutlinedButton(
                             style: OutlinedButton.styleFrom(
-                              backgroundColor: AppColors.bgInput,
-                              foregroundColor: AppColors.textPrimary,
-                              side: const BorderSide(
-                                color: AppColors.borderSubtle,
-                              ),
+                              backgroundColor: context.surfaceInput,
+                              foregroundColor: context.textPrimary,
+                              side: BorderSide(color: context.subtleBorder),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
@@ -235,7 +233,7 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
                             child: Text(
                               'Pulihkan File',
                               style: AppTypography.label.copyWith(
-                                color: AppColors.textPrimary,
+                                color: context.textPrimary,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -287,22 +285,18 @@ class _BackupSyncScreenState extends ConsumerState<BackupSyncScreen> {
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({
-    required this.label,
-    required this.value,
-    this.color = AppColors.textPrimary,
-  });
+  const _MiniStat({required this.label, required this.value, this.color});
 
   final String label;
   final String value;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
@@ -313,7 +307,7 @@ class _MiniStat extends StatelessWidget {
           Text(
             value,
             style: AppTypography.label.copyWith(
-              color: color,
+              color: color ?? context.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -341,7 +335,7 @@ class _ToggleCardRow extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(

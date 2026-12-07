@@ -2,8 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_controller.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
@@ -105,7 +105,7 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                   Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: AppColors.bgInput,
+                      color: context.surfaceInput,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -139,7 +139,7 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
             const SizedBox(height: 14),
             // Card 2: Warna Aksen & Gradasi Custom (dengan Input HEX!)
             SurfaceCard(
-              borderColor: AppColors.limeBorder,
+              borderColor: context.accentBorder,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -176,7 +176,7 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                                 border: Border.all(
                                   color:
                                       active
-                                          ? AppColors.textPrimary
+                                          ? context.textPrimary
                                           : Colors.transparent,
                                   width: 2,
                                 ),
@@ -199,7 +199,7 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.bgInput,
+                      color: context.surfaceInput,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -234,7 +234,7 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                               controller: _hex1Ctrl,
                               onChanged: (_) => setState(() {}),
                               style: AppTypography.label.copyWith(
-                                color: AppColors.textPrimary,
+                                color: context.textPrimary,
                               ),
                               decoration: InputDecoration(
                                 hintText: '#B4F053',
@@ -264,7 +264,7 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                               controller: _hex2Ctrl,
                               onChanged: (_) => setState(() {}),
                               style: AppTypography.label.copyWith(
-                                color: AppColors.textPrimary,
+                                color: context.textPrimary,
                               ),
                               decoration: InputDecoration(
                                 hintText: '#38BDF8',
@@ -302,7 +302,7 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                       style: AppTypography.caption.copyWith(
                         color:
                             previewC1.computeLuminance() > 0.45
-                                ? AppColors.textOnLime
+                                ? const Color(0xFF111316)
                                 : Colors.white,
                         fontWeight: FontWeight.w700,
                       ),
@@ -328,7 +328,7 @@ class _ThemeSettingsScreenState extends ConsumerState<ThemeSettingsScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.bgInput,
+                      color: context.surfaceInput,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -400,24 +400,21 @@ class _ModePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
-    final fg =
-        accent.computeLuminance() > 0.45 ? AppColors.textOnLime : Colors.white;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
           duration: AppMotion.microPress,
           height: 36,
-          decoration: BoxDecoration(
-            color: selected ? accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
+          decoration:
+              selected
+                  ? context.accentFillDecoration(borderRadius: 16)
+                  : BoxDecoration(borderRadius: BorderRadius.circular(16)),
           alignment: Alignment.center,
           child: Text(
             label,
             style: AppTypography.micro.copyWith(
-              color: selected ? fg : AppColors.textSecondary,
+              color: selected ? context.onAccent : context.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),

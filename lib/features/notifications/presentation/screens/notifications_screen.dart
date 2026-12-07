@@ -7,6 +7,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/ui_feedback.dart';
@@ -76,8 +77,8 @@ class NotificationsScreen extends ConsumerWidget {
     _ => 'SISTEM',
   };
 
-  Color _tagColor(String category) => switch (category) {
-    'update' => AppColors.accentLime,
+  Color _tagColor(BuildContext context, String category) => switch (category) {
+    'update' => context.accentText,
     'loan' => AppColors.warningText,
     'order' => const Color(0xFFA78BFA),
     _ => AppColors.info,
@@ -121,15 +122,15 @@ class NotificationsScreen extends ConsumerWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.bgCard,
+                          color: context.surfaceCard,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.borderSubtle),
+                          border: Border.all(color: context.subtleBorder),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
+                        child: Icon(
                           LucideIcons.arrowLeft,
                           size: 16,
-                          color: AppColors.textPrimary,
+                          color: context.textPrimary,
                         ),
                       ),
                     ),
@@ -161,7 +162,7 @@ class NotificationsScreen extends ConsumerWidget {
                   child: _ActionPillButton(
                     icon: LucideIcons.checkCheck,
                     label: 'Baca Semua',
-                    accentColor: AppColors.accentLime,
+                    accentColor: context.accentText,
                     enabled: unreadCount > 0,
                     onTap: () => _markAllRead(context, ref),
                   ),
@@ -191,15 +192,15 @@ class NotificationsScreen extends ConsumerWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: AppColors.badgeLimeBg,
+                        color: context.accentBg,
                         shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.limeBorder),
+                        border: Border.all(color: context.accentBorder),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         LucideIcons.bellOff,
                         size: 20,
-                        color: AppColors.accentLime,
+                        color: context.accentText,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -229,7 +230,7 @@ class NotificationsScreen extends ConsumerWidget {
                 _NotificationCard(
                       item: notifications[i],
                       tagLabel: _tagLabel(notifications[i].category),
-                      tagColor: _tagColor(notifications[i].category),
+                      tagColor: _tagColor(context, notifications[i].category),
                       timeLabel: _formatTime(notifications[i].createdAt),
                       onTap: () => _handleTap(context, ref, notifications[i]),
                       onDelete:
@@ -342,9 +343,11 @@ class _NotificationCard extends StatelessWidget {
       borderRadius: 16,
       padding: const EdgeInsets.all(14),
       backgroundColor:
-          unread ? AppColors.bgCard : AppColors.bgCard.withValues(alpha: 0.65),
+          unread
+              ? context.surfaceCard
+              : context.surfaceCard.withValues(alpha: 0.65),
       borderColor:
-          unread ? tagColor.withValues(alpha: 0.45) : AppColors.borderSubtle,
+          unread ? tagColor.withValues(alpha: 0.45) : context.subtleBorder,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -390,7 +393,7 @@ class _NotificationCard extends StatelessWidget {
             item.title,
             style: AppTypography.bodyMedium.copyWith(
               fontWeight: unread ? FontWeight.w600 : FontWeight.w500,
-              color: unread ? AppColors.textPrimary : AppColors.textSecondary,
+              color: unread ? context.textPrimary : context.textSecondary,
             ),
           ),
           const SizedBox(height: 3),

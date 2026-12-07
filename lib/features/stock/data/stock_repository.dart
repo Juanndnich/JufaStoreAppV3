@@ -115,6 +115,7 @@ class StockRepository {
       double totalCost = 0;
       int? firstBatchId;
       int revenueDistributed = 0;
+      final slices = <BatchDeductionSlice>[];
 
       for (final batch in batches) {
         if (remainingToDeduct <= 0) break;
@@ -146,6 +147,13 @@ class StockRepository {
           revenueGenerated: batch.revenueGenerated + batchRevenue,
         );
         await _db.stockDao.updateBatch(updated);
+        slices.add(
+          BatchDeductionSlice(
+            batchId: batch.id,
+            robuxDeducted: take,
+            revenueAllocated: batchRevenue,
+          ),
+        );
         remainingToDeduct -= take;
       }
 
@@ -153,7 +161,37 @@ class StockRepository {
         totalCost: totalCost.round(),
         deductedRobux: robuxAmount,
         primaryBatchId: firstBatchId,
+        slices: slices,
       );
+    });
+  }
+
+  /// Restores previously deducted FIFO slices back to their source batches.
+  Future<int> restoreBatchSlices(List<BatchDeductionSlice> slices) async {
+    if (slices.isEmpty) return 0;
+    return _db.transaction(() async {
+      int restoredRobux = 0;
+      for (final slice in slices) {
+        final batch = await _db.stockDao.getBatchById(slice.batchId);
+        if (batch == null) continue;
+        final nextRemaining = (batch.remainingRobux + slice.robuxDeducted)
+            .clamp(0, batch.initialRobux);
+        final nextSold = (batch.soldRobux - slice.robuxDeducted).clamp(
+          0,
+          batch.initialRobux,
+        );
+        final nextRevenue = (batch.revenueGenerated - slice.revenueAllocated)
+            .clamp(0, 1 << 60);
+        await _db.stockDao.updateBatch(
+          batch.copyWith(
+            remainingRobux: nextRemaining,
+            soldRobux: nextSold,
+            revenueGenerated: nextRevenue,
+          ),
+        );
+        restoredRobux += slice.robuxDeducted;
+      }
+      return restoredRobux;
     });
   }
 

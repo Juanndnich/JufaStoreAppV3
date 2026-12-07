@@ -98,6 +98,36 @@ class LocalNotificationService {
       payload: '/app-update',
     );
   }
+
+  Future<void> showReminder({
+    required int id,
+    required String title,
+    required String body,
+    String payload = '/notifications',
+  }) async {
+    if (!_initialized) {
+      await initialize();
+    }
+
+    final androidDetails = AndroidNotificationDetails(
+      AppConstants.updateNotificationChannelId,
+      AppConstants.updateNotificationChannelName,
+      channelDescription: AppConstants.updateNotificationChannelDesc,
+      importance: Importance.high,
+      priority: Priority.high,
+      playSound: true,
+      sound: _customSound,
+      styleInformation: BigTextStyleInformation(body),
+    );
+
+    await _plugin.show(
+      id,
+      title,
+      body,
+      NotificationDetails(android: androidDetails),
+      payload: payload,
+    );
+  }
 }
 
 final localNotificationServiceProvider = Provider<LocalNotificationService>(

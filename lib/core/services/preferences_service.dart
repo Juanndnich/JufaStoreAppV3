@@ -32,6 +32,8 @@ class PreferencesService {
   static const String _keyAccentHex1 = 'accent_hex_1';
   static const String _keyAccentHex2 = 'accent_hex_2';
   static const String _keyGradientEnabled = 'theme_gradient_enabled';
+  static const String _keyLastReminderDate = 'last_reminder_check_date';
+  static const String _keyLowStockThreshold = 'low_stock_threshold';
 
   // Clean Start defaults: 0 / empty / false where appropriate
   String get profileName => _prefs.getString(_keyProfileName) ?? '';
@@ -143,6 +145,15 @@ class PreferencesService {
   bool get isGradientEnabled => _prefs.getBool(_keyGradientEnabled) ?? false;
   Future<void> setGradientEnabled(bool value) =>
       _prefs.setBool(_keyGradientEnabled, value);
+
+  String get lastReminderCheckDate =>
+      _prefs.getString(_keyLastReminderDate) ?? '';
+  Future<void> setLastReminderCheckDate(String value) =>
+      _prefs.setString(_keyLastReminderDate, value);
+
+  int get lowStockThreshold => _prefs.getInt(_keyLowStockThreshold) ?? 1000;
+  Future<void> setLowStockThreshold(int value) =>
+      _prefs.setInt(_keyLowStockThreshold, value);
 }
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {

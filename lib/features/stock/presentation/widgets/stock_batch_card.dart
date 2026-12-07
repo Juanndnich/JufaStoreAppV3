@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -64,7 +65,7 @@ class StockBatchCard extends StatelessWidget {
               Text(
                 '${CurrencyFormatter.number(batch.remainingRobux)} / ${CurrencyFormatter.robux(batch.initialRobux)}',
                 style: AppTypography.bodyMedium.copyWith(
-                  color: AppColors.accentLime,
+                  color: context.accentText,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -78,11 +79,17 @@ class StockBatchCard extends StatelessWidget {
               duration: AppMotion.chartGrow,
               curve: AppMotion.defaultCurve,
               builder: (context, value, _) {
-                return LinearProgressIndicator(
-                  value: value,
-                  minHeight: 7,
-                  backgroundColor: AppColors.bgInput,
-                  color: AppColors.accentLime,
+                return Container(
+                  height: 7,
+                  width: double.infinity,
+                  color: context.surfaceInput,
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: value.clamp(0.0, 1.0),
+                    child: Container(
+                      decoration: context.accentFillDecoration(borderRadius: 4),
+                    ),
+                  ),
                 );
               },
             ),
@@ -94,13 +101,13 @@ class StockBatchCard extends StatelessWidget {
               Text(
                 'Rate: ${CurrencyFormatter.rupiah(batch.buyRate)} / R\$',
                 style: AppTypography.micro.copyWith(
-                  color: AppColors.textSecondary,
+                  color: context.textSecondary,
                 ),
               ),
               Text(
                 'Modal: ${CurrencyFormatter.rupiah(batch.totalCost)}',
                 style: AppTypography.micro.copyWith(
-                  color: AppColors.textPrimary,
+                  color: context.textPrimary,
                   fontWeight: FontWeight.w600,
                 ),
               ),

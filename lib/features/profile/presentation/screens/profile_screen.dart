@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_controller.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -229,6 +230,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
             // Top floating action row over the seamless global banner
@@ -244,14 +246,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(
-                      color: AppColors.bgPrimary.withValues(alpha: 0.72),
+                      color: context.surfaceCard.withValues(alpha: 0.78),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       LucideIcons.arrowLeft,
                       size: 18,
-                      color: AppColors.textPrimary,
+                      color: context.textPrimary,
                     ),
                   ),
                 ),
@@ -266,23 +268,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.bgPrimary.withValues(alpha: 0.76),
+                      color: context.surfaceCard.withValues(alpha: 0.82),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.limeBorder),
+                      border: Border.all(color: context.accentBorder),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           LucideIcons.video,
                           size: 14,
-                          color: AppColors.accentLime,
+                          color: context.accentText,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           'Ganti Banner',
                           style: AppTypography.micro.copyWith(
-                            color: AppColors.accentLime,
+                            color: context.accentText,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -313,10 +315,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             width: 80,
                             height: 80,
                             decoration: BoxDecoration(
-                              color: AppColors.bgCard,
+                              color: context.surfaceCard,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppColors.accentLime,
+                                color: context.accent,
                                 width: 2,
                               ),
                             ),
@@ -334,7 +336,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                             initial,
                                             style: AppTypography.display
                                                 .copyWith(
-                                                  color: AppColors.accentLime,
+                                                  color: context.accentText,
                                                   fontSize: 30,
                                                 ),
                                           ),
@@ -342,7 +344,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     : Text(
                                       initial,
                                       style: AppTypography.display.copyWith(
-                                        color: AppColors.accentLime,
+                                        color: context.accentText,
                                         fontSize: 30,
                                       ),
                                     ),
@@ -354,18 +356,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               width: 26,
                               height: 26,
                               decoration: BoxDecoration(
-                                color: AppColors.accentLime,
+                                color:
+                                    context.isGradientTheme
+                                        ? null
+                                        : context.accent,
+                                gradient:
+                                    context.isGradientTheme
+                                        ? context.accentGradient
+                                        : null,
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                  color: AppColors.bgPrimary,
+                                  color:
+                                      Theme.of(context).scaffoldBackgroundColor,
                                   width: 2,
                                 ),
                               ),
                               alignment: Alignment.center,
-                              child: const Icon(
+                              child: Icon(
                                 LucideIcons.pencil,
                                 size: 12,
-                                color: AppColors.textOnLime,
+                                color: context.onAccent,
                               ),
                             ),
                           ),
@@ -384,14 +394,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.bgCard.withValues(alpha: 0.92),
+                          color: context.surfaceCard.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppColors.limeBorder),
+                          border: Border.all(color: context.accentBorder),
                         ),
                         child: Text(
                           'Ubah Foto',
                           style: AppTypography.micro.copyWith(
-                            color: AppColors.accentLime,
+                            color: context.accentText,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -441,7 +451,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 14),
             // Banner Media Card (MP4 / GIF / WEBP / PNG / JPG)
             SurfaceCard(
-              borderColor: AppColors.limeBorder,
+              borderColor: context.accentBorder,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -462,7 +472,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.bgInput,
+                      color: context.surfaceInput,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -474,7 +484,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               Text(
                                 'Foto Profil',
                                 style: AppTypography.label.copyWith(
-                                  color: AppColors.textPrimary,
+                                  color: context.textPrimary,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -494,7 +504,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           child: Text(
                             'Pilih Foto',
                             style: AppTypography.caption.copyWith(
-                              color: AppColors.accentLime,
+                              color: context.accentText,
                             ),
                           ),
                         ),
@@ -520,7 +530,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.bgInput,
+                      color: context.surfaceInput,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -530,7 +540,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             bannerFileName,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.label.copyWith(
-                              color: AppColors.textPrimary,
+                              color: context.textPrimary,
                             ),
                           ),
                         ),
@@ -540,7 +550,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           child: Text(
                             'Pilih File',
                             style: AppTypography.caption.copyWith(
-                              color: AppColors.accentLime,
+                              color: context.accentText,
                             ),
                           ),
                         ),
@@ -566,7 +576,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.bgInput,
+                      color: context.surfaceInput,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Row(
@@ -685,7 +695,7 @@ class _ProfileStat extends StatelessWidget {
           Text(
             value,
             style: AppTypography.label.copyWith(
-              color: highlight ? AppColors.accentLime : AppColors.textPrimary,
+              color: highlight ? context.accentText : context.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),

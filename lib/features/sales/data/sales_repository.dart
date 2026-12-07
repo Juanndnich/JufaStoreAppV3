@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../stock/data/stock_repository.dart';
+import '../../stock/domain/stock_batch_model.dart';
 import '../domain/sale_transaction_model.dart';
 
 class SalesRepository {
@@ -32,7 +33,7 @@ class SalesRepository {
       );
       final profit = totalPrice - deduction.totalCost;
 
-      return _db.salesDao.insertSale(
+      final saleId = await _db.salesDao.insertSale(
         SalesTransactionsCompanion.insert(
           saleType: SaleType.robux.key,
           productName: 'Top-Up $robuxAmount R\$',
@@ -50,6 +51,19 @@ class SalesRepository {
           notes: Value(notes?.trim().isEmpty == true ? null : notes?.trim()),
         ),
       );
+
+      for (final slice in deduction.slices) {
+        await _db.salesDao.insertSaleAllocation(
+          SaleBatchAllocationsCompanion.insert(
+            saleId: saleId,
+            batchId: slice.batchId,
+            robuxDeducted: slice.robuxDeducted,
+            revenueAllocated: Value(slice.revenueAllocated),
+          ),
+        );
+      }
+
+      return saleId;
     });
   }
 
@@ -58,23 +72,48 @@ class SalesRepository {
     required String durationLabel,
     required int totalPrice,
     required DateTime saleDate,
+    int costAmount = 0,
     String? notes,
   }) {
+    final safeCost = costAmount < 0 ? 0 : costAmount;
+    final profit = totalPrice - safeCost;
     return _db.salesDao.insertSale(
       SalesTransactionsCompanion.insert(
         saleType: SaleType.premiumApp.key,
         productName: '${appName.trim()} (${durationLabel.trim()})',
         durationLabel: Value(durationLabel.trim()),
         totalPrice: totalPrice,
-        costAmount: const Value(0),
-        profitAmount: Value(totalPrice),
+        costAmount: Value(safeCost),
+        profitAmount: Value(profit),
         saleDate: saleDate,
         notes: Value(notes?.trim().isEmpty == true ? null : notes?.trim()),
       ),
     );
   }
 
-  Future<void> deleteSale(int id) => _db.salesDao.deleteSaleById(id);
+  /// Deletes a sale and automatically restores deducted FIFO Robux stock if allocations exist.
+  Future<int> deleteSale(int id) async {
+    return _db.transaction(() async {
+      final allocations = await _db.salesDao.getAllocationsForSale(id);
+      int restoredRobux = 0;
+      if (allocations.isNotEmpty) {
+        restoredRobux = await _stockRepo.restoreBatchSlices(
+          allocations
+              .map(
+                (a) => BatchDeductionSlice(
+                  batchId: a.batchId,
+                  robuxDeducted: a.robuxDeducted,
+                  revenueAllocated: a.revenueAllocated,
+                ),
+              )
+              .toList(),
+        );
+        await _db.salesDao.deleteAllocationsForSale(id);
+      }
+      await _db.salesDao.deleteSaleById(id);
+      return restoredRobux;
+    });
+  }
 }
 
 final salesRepositoryProvider = Provider<SalesRepository>((ref) {

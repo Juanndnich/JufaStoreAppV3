@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -225,14 +226,19 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
       ),
       body: SafeArea(
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             // Mode Switcher: Beli Stock Baru | Input Sisa Robux
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.bgCard,
+                color: context.surfaceCard,
                 borderRadius: BorderRadius.circular(20),
+                border:
+                    context.isLightMode
+                        ? Border.all(color: context.subtleBorder)
+                        : null,
               ),
               child: Row(
                 children: [
@@ -369,14 +375,14 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
                                   decoration: BoxDecoration(
                                     color:
                                         active
-                                            ? AppColors.badgeLimeBg
-                                            : AppColors.bgInput,
+                                            ? context.accentBg
+                                            : context.surfaceInput,
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
                                       color:
                                           active
-                                              ? AppColors.accentLime
-                                              : AppColors.borderSubtle,
+                                              ? context.accent
+                                              : context.subtleBorder,
                                     ),
                                   ),
                                   alignment: Alignment.center,
@@ -387,8 +393,8 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
                                     style: AppTypography.micro.copyWith(
                                       color:
                                           active
-                                              ? AppColors.accentLime
-                                              : AppColors.textSecondary,
+                                              ? context.accentText
+                                              : context.textSecondary,
                                       fontWeight:
                                           active
                                               ? FontWeight.w600
@@ -515,7 +521,7 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
             if (_mode == 1) ...[
               const SizedBox(height: 14),
               SurfaceCard(
-                borderColor: AppColors.limeBorder,
+                borderColor: context.accentBorder,
                 child: Column(
                   children: [
                     Row(
@@ -552,7 +558,7 @@ class _AddStockScreenState extends ConsumerState<AddStockScreen> {
                           style: AppTypography.bodyMedium.copyWith(
                             color:
                                 estProfit >= 0
-                                    ? AppColors.accentLime
+                                    ? context.accentText
                                     : AppColors.dangerText,
                             fontWeight: FontWeight.w700,
                           ),
@@ -595,15 +601,15 @@ class _ModeTab extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.microPress,
           height: 36,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.accentLime : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
+          decoration:
+              selected
+                  ? context.accentFillDecoration(borderRadius: 16)
+                  : BoxDecoration(borderRadius: BorderRadius.circular(16)),
           alignment: Alignment.center,
           child: Text(
             label,
             style: AppTypography.label.copyWith(
-              color: selected ? AppColors.textOnLime : AppColors.textSecondary,
+              color: selected ? context.onAccent : context.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
@@ -614,15 +620,11 @@ class _ModeTab extends StatelessWidget {
 }
 
 class _DateField extends StatelessWidget {
-  const _DateField({
-    required this.value,
-    required this.onTap,
-    this.accentColor = AppColors.accentLime,
-  });
+  const _DateField({required this.value, required this.onTap, this.accentColor});
 
   final String value;
   final VoidCallback onTap;
-  final Color accentColor;
+  final Color? accentColor;
 
   @override
   Widget build(BuildContext context) {
@@ -632,9 +634,9 @@ class _DateField extends StatelessWidget {
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
-          color: AppColors.bgInput,
+          color: context.surfaceInput,
           borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: AppColors.borderSubtle),
+          border: Border.all(color: context.subtleBorder),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -646,7 +648,11 @@ class _DateField extends StatelessWidget {
                 style: AppTypography.bodyMedium,
               ),
             ),
-            Icon(LucideIcons.calendar, size: 16, color: accentColor),
+            Icon(
+              LucideIcons.calendar,
+              size: 16,
+              color: accentColor ?? context.accentText,
+            ),
           ],
         ),
       ),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
@@ -76,7 +76,7 @@ class _PersonalUsageFormCardState extends ConsumerState<PersonalUsageFormCard> {
   @override
   Widget build(BuildContext context) {
     return SurfaceCard(
-      borderColor: AppColors.limeBorder,
+      borderColor: context.accentBorder,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

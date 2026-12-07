@@ -3,8 +3,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/primary_lime_button.dart';
 
@@ -28,8 +28,8 @@ class WelcomeLandingScreen extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.accentGlow.withValues(alpha: 0.14),
-                    AppColors.bgPrimary.withValues(alpha: 0),
+                    context.accent.withValues(alpha: 0.14),
+                    context.accent.withValues(alpha: 0),
                   ],
                 ),
               ),
@@ -47,14 +47,12 @@ class WelcomeLandingScreen extends StatelessWidget {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(28),
                           border: Border.all(
-                            color: AppColors.limeBorder,
+                            color: context.accentBorder,
                             width: 1.4,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: AppColors.accentGlow.withValues(
-                                alpha: 0.22,
-                              ),
+                              color: context.accent.withValues(alpha: 0.22),
                               blurRadius: 32,
                               spreadRadius: 2,
                             ),
@@ -84,9 +82,9 @@ class WelcomeLandingScreen extends StatelessWidget {
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
-                            const TextSpan(
+                            TextSpan(
                               text: 'Store',
-                              style: TextStyle(color: AppColors.accentLime),
+                              style: TextStyle(color: context.accentText),
                             ),
                           ],
                         ),

@@ -4,12 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/micro_badge.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../app_update/presentation/controllers/app_update_controller.dart';
+import '../../../premium_catalog/presentation/controllers/premium_catalog_controller.dart';
 import '../../../settings/presentation/controllers/settings_controller.dart';
 import '../../../web_orders/presentation/controllers/web_orders_controller.dart';
 
@@ -21,8 +22,18 @@ class MoreMenuScreen extends ConsumerWidget {
     final webEnabled = ref.watch(webIntegrationEnabledProvider);
     final pendingOrders = ref.watch(pendingWebOrdersProvider);
     final updateState = ref.watch(appUpdateControllerProvider);
+    final catalogCount =
+        (ref.watch(premiumCatalogProvider).valueOrNull ?? []).length;
 
     final cards = [
+      _MenuGridItem(
+        icon: LucideIcons.sparkles,
+        title: 'Katalog App',
+        subtitle: 'Modal & harga reseller',
+        badge: catalogCount > 0 ? '$catalogCount' : null,
+        highlight: catalogCount > 0,
+        onTap: () => context.push(AppRoutes.premiumCatalog),
+      ),
       _MenuGridItem(
         icon: LucideIcons.user,
         title: 'Profil Toko',
@@ -127,8 +138,8 @@ class MoreMenuScreen extends ConsumerWidget {
                       padding: const EdgeInsets.all(14),
                       borderColor:
                           item.highlight
-                              ? AppColors.limeBorder
-                              : AppColors.borderSubtle,
+                              ? context.accentBorder
+                              : context.subtleBorder,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -140,14 +151,14 @@ class MoreMenuScreen extends ConsumerWidget {
                                 width: 34,
                                 height: 34,
                                 decoration: BoxDecoration(
-                                  color: AppColors.badgeLimeBg,
+                                  color: context.accentBg,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 alignment: Alignment.center,
                                 child: Icon(
                                   item.icon,
                                   size: 16,
-                                  color: AppColors.accentLime,
+                                  color: context.accentText,
                                 ),
                               ),
                               if (item.badge != null)

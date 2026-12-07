@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/ui_feedback.dart';
 
@@ -27,8 +28,8 @@ class PinDotsRow extends StatelessWidget {
             hasError
                 ? AppColors.danger
                 : filled
-                ? AppColors.accentLime
-                : AppColors.borderSubtle;
+                ? context.accent
+                : context.subtleBorder;
         return AnimatedContainer(
           duration: AppMotion.microPress,
           curve: AppMotion.defaultCurve,
@@ -138,20 +139,20 @@ class _KeypadButtonState extends State<_KeypadButton> {
                 isAc
                     ? AppColors.warningBg
                     : _pressed
-                    ? AppColors.borderSubtle
-                    : AppColors.bgCard,
+                    ? context.subtleBorder
+                    : context.surfaceCard,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isAc ? AppColors.warningBorder : AppColors.borderSubtle,
+              color: isAc ? AppColors.warningBorder : context.subtleBorder,
               width: 1,
             ),
           ),
           alignment: Alignment.center,
           child:
               isDel
-                  ? const Icon(
+                  ? Icon(
                     LucideIcons.delete,
-                    color: AppColors.textSecondary,
+                    color: context.textSecondary,
                     size: 20,
                   )
                   : Text(
@@ -159,7 +160,7 @@ class _KeypadButtonState extends State<_KeypadButton> {
                     style: AppTypography.pageTitle.copyWith(
                       fontSize: isAc ? 15 : 21,
                       color:
-                          isAc ? AppColors.warningText : AppColors.textPrimary,
+                          isAc ? AppColors.warningText : context.textPrimary,
                     ),
                   ),
         ),

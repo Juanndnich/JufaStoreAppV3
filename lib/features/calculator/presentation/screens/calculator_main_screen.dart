@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/ui_feedback.dart';
@@ -95,6 +96,7 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
           children: [
             const Text('Kalkulator Robux', style: AppTypography.pageTitle),
@@ -102,8 +104,12 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.bgCard,
+                color: context.surfaceCard,
                 borderRadius: BorderRadius.circular(20),
+                border:
+                    context.isLightMode
+                        ? Border.all(color: context.subtleBorder)
+                        : null,
               ),
               child: Row(
                 children: [
@@ -177,7 +183,7 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
                         setState(() {});
                       },
                       style: AppTypography.bodyMedium.copyWith(
-                        color: AppColors.accentLime,
+                        color: context.accentText,
                         fontWeight: FontWeight.w600,
                       ),
                       decoration: const InputDecoration(
@@ -196,7 +202,7 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
             ),
             const SizedBox(height: 14),
             SurfaceCard(
-              borderColor: AppColors.limeBorder,
+              borderColor: context.accentBorder,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -214,7 +220,7 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
                         'Rp ${result.ratePerRobux.toStringAsFixed(result.ratePerRobux % 1 == 0 ? 0 : 1)} / R\$',
                     },
                     style: AppTypography.display.copyWith(
-                      color: AppColors.accentLime,
+                      color: context.accentText,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -229,7 +235,7 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
                               : 'Isi kolom rate di atas',
                       valueColor:
                           effectiveRate > 0
-                              ? AppColors.textPrimary
+                              ? context.textPrimary
                               : AppColors.warningText,
                     ),
                   _ResultRow(
@@ -244,7 +250,7 @@ class _CalculatorMainScreenState extends ConsumerState<CalculatorMainScreen> {
                     ),
                     valueColor:
                         result.grossProfit >= 0
-                            ? AppColors.accentLime
+                            ? context.accentText
                             : AppColors.dangerText,
                   ),
                 ],
@@ -316,15 +322,15 @@ class _CalcTab extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.microPress,
           height: 36,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.accentLime : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
+          decoration:
+              selected
+                  ? context.accentFillDecoration(borderRadius: 16)
+                  : BoxDecoration(borderRadius: BorderRadius.circular(16)),
           alignment: Alignment.center,
           child: Text(
             label,
             style: AppTypography.micro.copyWith(
-              color: selected ? AppColors.textOnLime : AppColors.textSecondary,
+              color: selected ? context.onAccent : context.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
@@ -335,15 +341,11 @@ class _CalcTab extends StatelessWidget {
 }
 
 class _ResultRow extends StatelessWidget {
-  const _ResultRow({
-    required this.label,
-    required this.value,
-    this.valueColor = AppColors.textPrimary,
-  });
+  const _ResultRow({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;
-  final Color valueColor;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -356,7 +358,7 @@ class _ResultRow extends StatelessWidget {
           Text(
             value,
             style: AppTypography.bodyMedium.copyWith(
-              color: valueColor,
+              color: valueColor ?? context.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),

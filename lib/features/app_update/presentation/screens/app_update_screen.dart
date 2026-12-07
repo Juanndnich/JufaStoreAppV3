@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/widgets/micro_badge.dart';
@@ -53,14 +54,19 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+        child: RefreshIndicator(
+          color: context.accent,
+          backgroundColor: context.surfaceCard,
+          onRefresh: ctrl.checkForUpdates,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: ClampingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
           children: [
             SurfaceCard(
               borderColor:
-                  state.hasUpdate
-                      ? AppColors.limeBorder
-                      : AppColors.borderSubtle,
+                  state.hasUpdate ? context.accentBorder : context.subtleBorder,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -112,7 +118,7 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
                         Text(
                           '${(state.downloadProgress * 100).round()}%',
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.accentLime,
+                            color: context.accentText,
                           ),
                         ),
                       ],
@@ -120,11 +126,19 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
                     const SizedBox(height: 6),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: state.downloadProgress,
-                        minHeight: 8,
-                        backgroundColor: AppColors.bgInput,
-                        color: AppColors.accentLime,
+                      child: Container(
+                        height: 8,
+                        width: double.infinity,
+                        color: context.surfaceInput,
+                        alignment: Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          widthFactor: state.downloadProgress.clamp(0.0, 1.0),
+                          child: Container(
+                            decoration: context.accentFillDecoration(
+                              borderRadius: 4,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -200,7 +214,7 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.bgInput,
+                            color: context.surfaceInput,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Row(
@@ -209,7 +223,7 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
                               Text(
                                 '+',
                                 style: AppTypography.caption.copyWith(
-                                  color: AppColors.accentLime,
+                                  color: context.accentText,
                                 ),
                               ),
                               const SizedBox(width: 8),
@@ -233,7 +247,7 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.bgInput,
+                  color: context.surfaceInput,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Row(
@@ -263,6 +277,7 @@ class _AppUpdateScreenState extends ConsumerState<AppUpdateScreen> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
@@ -80,10 +81,10 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
           return StatefulBuilder(
             builder: (ctx, setDialogState) {
               return AlertDialog(
-                backgroundColor: AppColors.bgCard,
+                backgroundColor: ctx.surfaceCard,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(18),
-                  side: const BorderSide(color: AppColors.borderSubtle),
+                  side: BorderSide(color: ctx.subtleBorder),
                 ),
                 title: const Text(
                   'Verifikasi PIN Saat Ini',
@@ -132,7 +133,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                     },
                     child: Text(
                       'Verifikasi',
-                      style: TextStyle(color: AppColors.accentLime),
+                      style: TextStyle(color: ctx.accentText),
                     ),
                   ),
                 ],
@@ -181,7 +182,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
           children: [
             // Card 1: Mode Offline & Backup Data
             SurfaceCard(
-              borderColor: AppColors.limeBorder,
+              borderColor: context.accentBorder,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -228,7 +229,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                         child: Text(
                           'Kelola Backup & Restore →',
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.accentLime,
+                            color: context.accentText,
                           ),
                         ),
                       ),
@@ -256,7 +257,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                       decimal: true,
                     ),
                     style: AppTypography.bodyMedium.copyWith(
-                      color: AppColors.accentLime,
+                      color: context.accentText,
                       fontWeight: FontWeight.w700,
                     ),
                     decoration: const InputDecoration(
@@ -329,7 +330,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> {
                         child: Text(
                           'Atur Koneksi Web →',
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.accentLime,
+                            color: context.accentText,
                           ),
                         ),
                       ),
@@ -402,7 +403,7 @@ class _ActionLinkRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(
-          color: AppColors.bgInput,
+          color: context.surfaceInput,
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
@@ -448,7 +449,7 @@ class _InfoRow extends StatelessWidget {
           Text(
             value,
             style: AppTypography.label.copyWith(
-              color: AppColors.textPrimary,
+              color: context.textPrimary,
               fontWeight: FontWeight.w600,
             ),
           ),

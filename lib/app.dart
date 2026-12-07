@@ -13,6 +13,7 @@ import 'core/widgets/connectivity_banner.dart';
 import 'core/widgets/seamless_banner_background.dart';
 import 'features/app_update/background/update_check_worker.dart';
 import 'features/notifications/data/notification_repository.dart';
+import 'features/notifications/data/smart_reminder_service.dart';
 import 'features/onboarding/data/auth_repository.dart';
 import 'features/onboarding/presentation/controllers/onboarding_controller.dart';
 
@@ -47,6 +48,10 @@ class _JufaStoreAppState extends ConsumerState<JufaStoreApp> {
           );
     });
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(ref.read(smartReminderServiceProvider).checkDailyReminders());
+    });
+
     _lifecycleListener = AppLifecycleListener(
       onPause: () {
         _pausedAt = DateTime.now();
@@ -62,6 +67,7 @@ class _JufaStoreAppState extends ConsumerState<JufaStoreApp> {
           }
         }
         unawaited(UpdateCheckWorker.checkSilentlyAndNotify());
+        unawaited(ref.read(smartReminderServiceProvider).checkDailyReminders());
       },
     );
   }
@@ -108,6 +114,8 @@ class _SmoothScrollBehavior extends MaterialScrollBehavior {
 
   @override
   ScrollPhysics getScrollPhysics(BuildContext context) {
-    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+    // Native Android clamping physics: firm stop at edges, never over-stretches
+    // way down the screen like iOS bouncing physics on short pages.
+    return const ClampingScrollPhysics();
   }
 }

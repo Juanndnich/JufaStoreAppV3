@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
+import 'app_theme_ext.dart';
 import 'app_typography.dart';
 import 'theme_controller.dart';
 
@@ -96,6 +97,13 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
+      extensions: [
+        JufaAccentTheme(
+          accent1: accent,
+          accent2: secondary,
+          gradientEnabled: appearance?.gradientEnabled ?? false,
+        ),
+      ],
     );
   }
 
@@ -193,6 +201,13 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
+      extensions: [
+        JufaAccentTheme(
+          accent1: accent,
+          accent2: secondary,
+          gradientEnabled: appearance?.gradientEnabled ?? false,
+        ),
+      ],
     );
   }
 }

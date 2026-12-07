@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
+import '../theme/app_theme_ext.dart';
 import '../theme/app_typography.dart';
 import '../utils/ui_feedback.dart';
 
@@ -114,9 +115,9 @@ class _AlertDialogBody extends StatelessWidget {
     final (icon, accent, bgTint, borderColor) = switch (tone) {
       AlertTone.success => (
         LucideIcons.check,
-        AppColors.accentLime,
-        AppColors.badgeLimeBg,
-        AppColors.limeBorder,
+        context.accentText,
+        context.accentBg,
+        context.accentBorder,
       ),
       AlertTone.warning => (
         LucideIcons.circleAlert,

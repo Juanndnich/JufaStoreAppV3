@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
@@ -17,7 +18,7 @@ class CalculatorConfirmSheet extends ConsumerStatefulWidget {
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.bgCard,
+      backgroundColor: context.surfaceCard,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -97,9 +98,9 @@ class _CalculatorConfirmSheetState
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.bgInput,
+              color: context.surfaceInput,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.limeBorder),
+              border: Border.all(color: context.accentBorder),
             ),
             child: Column(
               children: [
@@ -123,7 +124,7 @@ class _CalculatorConfirmSheetState
                   ),
                   color:
                       widget.result.grossProfit >= 0
-                          ? AppColors.accentLime
+                          ? context.accentText
                           : AppColors.dangerText,
                 ),
               ],
@@ -150,15 +151,11 @@ class _CalculatorConfirmSheetState
 }
 
 class _SheetLine extends StatelessWidget {
-  const _SheetLine({
-    required this.label,
-    required this.value,
-    this.color = AppColors.textPrimary,
-  });
+  const _SheetLine({required this.label, required this.value, this.color});
 
   final String label;
   final String value;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +166,7 @@ class _SheetLine extends StatelessWidget {
         Text(
           value,
           style: AppTypography.bodyMedium.copyWith(
-            color: color,
+            color: color ?? context.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),

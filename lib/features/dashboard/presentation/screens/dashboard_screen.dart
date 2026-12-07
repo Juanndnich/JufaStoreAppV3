@@ -6,8 +6,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/services/preferences_service.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/theme/theme_controller.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -15,6 +15,8 @@ import '../../../../core/utils/date_formatter.dart';
 import '../../../../core/utils/ui_feedback.dart';
 import '../../../../core/widgets/primary_lime_button.dart';
 import '../../../../core/widgets/surface_card.dart';
+import '../../../app_update/background/update_check_worker.dart';
+import '../../../notifications/data/smart_reminder_service.dart';
 import '../../../notifications/presentation/controllers/notification_controller.dart';
 import '../../../onboarding/presentation/controllers/onboarding_controller.dart';
 import '../../../sales/presentation/controllers/sales_controller.dart';
@@ -41,7 +43,7 @@ class DashboardScreen extends ConsumerWidget {
       await showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: AppColors.bgCard,
+        backgroundColor: context.surfaceCard,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
@@ -144,8 +146,18 @@ class DashboardScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        child: RefreshIndicator(
+          color: context.accent,
+          backgroundColor: context.surfaceCard,
+          onRefresh: () async {
+            await ref.read(smartReminderServiceProvider).checkDailyReminders();
+            await UpdateCheckWorker.checkSilentlyAndNotify();
+          },
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: ClampingScrollPhysics(),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
             // Header: Profile on Left + Bell & Settings Gear on Right
             Row(
@@ -164,9 +176,9 @@ class DashboardScreen extends ConsumerWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: AppColors.badgeLimeBg,
+                            color: context.accentBg,
                             shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.limeBorder),
+                            border: Border.all(color: context.accentBorder),
                           ),
                           clipBehavior: Clip.antiAlias,
                           alignment: Alignment.center,
@@ -182,7 +194,7 @@ class DashboardScreen extends ConsumerWidget {
                                           initial,
                                           style: AppTypography.cardHeading
                                               .copyWith(
-                                                color: AppColors.accentLime,
+                                                color: context.accentText,
                                                 fontSize: 16,
                                               ),
                                         ),
@@ -190,7 +202,7 @@ class DashboardScreen extends ConsumerWidget {
                                   : Text(
                                     initial,
                                     style: AppTypography.cardHeading.copyWith(
-                                      color: AppColors.accentLime,
+                                      color: context.accentText,
                                       fontSize: 16,
                                     ),
                                   ),
@@ -304,7 +316,7 @@ class DashboardScreen extends ConsumerWidget {
                     child: Text(
                       'Semua (${pendingOrders.length})',
                       style: AppTypography.caption.copyWith(
-                        color: AppColors.accentLime,
+                        color: context.accentText,
                       ),
                     ),
                   ),
@@ -344,14 +356,13 @@ class DashboardScreen extends ConsumerWidget {
                         horizontal: 14,
                         vertical: 7,
                       ),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentLime,
-                        borderRadius: BorderRadius.circular(14),
+                      decoration: context.accentFillDecoration(
+                        borderRadius: 14,
                       ),
                       child: Text(
                         'Proses',
                         style: AppTypography.micro.copyWith(
-                          color: AppColors.textOnLime,
+                          color: context.onAccent,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -361,6 +372,7 @@ class DashboardScreen extends ConsumerWidget {
               ),
             ],
           ],
+        ),
         ),
       ),
     );
@@ -409,15 +421,13 @@ class _HeaderIconBtnState extends State<_HeaderIconBtn> {
               height: 38,
               decoration: BoxDecoration(
                 color:
-                    widget.highlighted
-                        ? AppColors.badgeLimeBg
-                        : AppColors.bgCard,
+                    widget.highlighted ? context.accentBg : context.surfaceCard,
                 shape: BoxShape.circle,
                 border: Border.all(
                   color:
                       widget.highlighted
-                          ? AppColors.limeBorder
-                          : AppColors.borderSubtle,
+                          ? context.accentBorder
+                          : context.subtleBorder,
                 ),
               ),
               alignment: Alignment.center,
@@ -426,8 +436,8 @@ class _HeaderIconBtnState extends State<_HeaderIconBtn> {
                 size: 17,
                 color:
                     widget.highlighted
-                        ? AppColors.accentLime
-                        : AppColors.textPrimary,
+                        ? context.accentText
+                        : context.textPrimary,
               ),
             ),
             if (widget.badgeCount > 0)
@@ -439,14 +449,11 @@ class _HeaderIconBtnState extends State<_HeaderIconBtn> {
                     horizontal: 5,
                     vertical: 1,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentLime,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  decoration: context.accentFillDecoration(borderRadius: 8),
                   child: Text(
                     '${widget.badgeCount}',
                     style: AppTypography.micro.copyWith(
-                      color: AppColors.textOnLime,
+                      color: context.onAccent,
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
                     ),

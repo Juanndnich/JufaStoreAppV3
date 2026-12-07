@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -178,7 +179,7 @@ class ProfitLineChartCard extends StatelessWidget {
                                 style: AppTypography.micro.copyWith(
                                   color:
                                       isHighlighted
-                                          ? AppColors.accentLime
+                                          ? context.accentText
                                           : AppColors.textMuted,
                                   fontWeight:
                                       isHighlighted
@@ -197,7 +198,11 @@ class ProfitLineChartCard extends StatelessWidget {
                         isCurved: true,
                         preventCurveOverShooting: true,
                         curveSmoothness: 0.35,
-                        color: AppColors.accentLime,
+                        color: context.isGradientTheme ? null : context.accent,
+                        gradient:
+                            context.isGradientTheme
+                                ? context.accentGradient
+                                : null,
                         barWidth: 2.6,
                         isStrokeCapRound: true,
                         dotData: FlDotData(
@@ -205,9 +210,13 @@ class ProfitLineChartCard extends StatelessWidget {
                           getDotPainter:
                               (spot, _, __, index) => FlDotCirclePainter(
                                 radius: index == lastIdx ? 4 : 2.5,
-                                color: AppColors.accentLime,
+                                color:
+                                    context.isGradientTheme &&
+                                            index == lastIdx
+                                        ? context.accent2
+                                        : context.accent,
                                 strokeWidth: index == lastIdx ? 1.5 : 0,
-                                strokeColor: AppColors.bgPrimary,
+                                strokeColor: context.surfaceCard,
                               ),
                         ),
                         belowBarData: BarAreaData(
@@ -216,8 +225,11 @@ class ProfitLineChartCard extends StatelessWidget {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              AppColors.accentLime.withValues(alpha: 0.25),
-                              AppColors.accentLime.withValues(alpha: 0.0),
+                              context.accent.withValues(alpha: 0.25),
+                              (context.isGradientTheme
+                                      ? context.accent2
+                                      : context.accent)
+                                  .withValues(alpha: 0.0),
                             ],
                           ),
                         ),

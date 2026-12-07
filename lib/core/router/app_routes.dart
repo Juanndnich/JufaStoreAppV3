@@ -30,4 +30,5 @@ class AppRoutes {
   static const String addInvestor = '/add-investor';
   static const String themeSettings = '/theme-settings';
   static const String notifications = '/notifications';
+  static const String premiumCatalog = '/premium-catalog';
 }

@@ -4049,6 +4049,837 @@ class AppNotificationsCompanion extends UpdateCompanion<AppNotification> {
   }
 }
 
+class $PremiumAppProductsTable extends PremiumAppProducts
+    with TableInfo<$PremiumAppProductsTable, PremiumAppProduct> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PremiumAppProductsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _appNameMeta = const VerificationMeta(
+    'appName',
+  );
+  @override
+  late final GeneratedColumn<String> appName = GeneratedColumn<String>(
+    'app_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationLabelMeta = const VerificationMeta(
+    'durationLabel',
+  );
+  @override
+  late final GeneratedColumn<String> durationLabel = GeneratedColumn<String>(
+    'duration_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _buyPriceMeta = const VerificationMeta(
+    'buyPrice',
+  );
+  @override
+  late final GeneratedColumn<int> buyPrice = GeneratedColumn<int>(
+    'buy_price',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sellPriceMeta = const VerificationMeta(
+    'sellPrice',
+  );
+  @override
+  late final GeneratedColumn<int> sellPrice = GeneratedColumn<int>(
+    'sell_price',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    appName,
+    durationLabel,
+    buyPrice,
+    sellPrice,
+    notes,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'premium_app_products';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PremiumAppProduct> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('app_name')) {
+      context.handle(
+        _appNameMeta,
+        appName.isAcceptableOrUnknown(data['app_name']!, _appNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_appNameMeta);
+    }
+    if (data.containsKey('duration_label')) {
+      context.handle(
+        _durationLabelMeta,
+        durationLabel.isAcceptableOrUnknown(
+          data['duration_label']!,
+          _durationLabelMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_durationLabelMeta);
+    }
+    if (data.containsKey('buy_price')) {
+      context.handle(
+        _buyPriceMeta,
+        buyPrice.isAcceptableOrUnknown(data['buy_price']!, _buyPriceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_buyPriceMeta);
+    }
+    if (data.containsKey('sell_price')) {
+      context.handle(
+        _sellPriceMeta,
+        sellPrice.isAcceptableOrUnknown(data['sell_price']!, _sellPriceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sellPriceMeta);
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PremiumAppProduct map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PremiumAppProduct(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      appName:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}app_name'],
+          )!,
+      durationLabel:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.string,
+            data['${effectivePrefix}duration_label'],
+          )!,
+      buyPrice:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}buy_price'],
+          )!,
+      sellPrice:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}sell_price'],
+          )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      createdAt:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.dateTime,
+            data['${effectivePrefix}created_at'],
+          )!,
+    );
+  }
+
+  @override
+  $PremiumAppProductsTable createAlias(String alias) {
+    return $PremiumAppProductsTable(attachedDatabase, alias);
+  }
+}
+
+class PremiumAppProduct extends DataClass
+    implements Insertable<PremiumAppProduct> {
+  final int id;
+  final String appName;
+  final String durationLabel;
+  final int buyPrice;
+  final int sellPrice;
+  final String? notes;
+  final DateTime createdAt;
+  const PremiumAppProduct({
+    required this.id,
+    required this.appName,
+    required this.durationLabel,
+    required this.buyPrice,
+    required this.sellPrice,
+    this.notes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['app_name'] = Variable<String>(appName);
+    map['duration_label'] = Variable<String>(durationLabel);
+    map['buy_price'] = Variable<int>(buyPrice);
+    map['sell_price'] = Variable<int>(sellPrice);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PremiumAppProductsCompanion toCompanion(bool nullToAbsent) {
+    return PremiumAppProductsCompanion(
+      id: Value(id),
+      appName: Value(appName),
+      durationLabel: Value(durationLabel),
+      buyPrice: Value(buyPrice),
+      sellPrice: Value(sellPrice),
+      notes:
+          notes == null && nullToAbsent ? const Value.absent() : Value(notes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PremiumAppProduct.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PremiumAppProduct(
+      id: serializer.fromJson<int>(json['id']),
+      appName: serializer.fromJson<String>(json['appName']),
+      durationLabel: serializer.fromJson<String>(json['durationLabel']),
+      buyPrice: serializer.fromJson<int>(json['buyPrice']),
+      sellPrice: serializer.fromJson<int>(json['sellPrice']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'appName': serializer.toJson<String>(appName),
+      'durationLabel': serializer.toJson<String>(durationLabel),
+      'buyPrice': serializer.toJson<int>(buyPrice),
+      'sellPrice': serializer.toJson<int>(sellPrice),
+      'notes': serializer.toJson<String?>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PremiumAppProduct copyWith({
+    int? id,
+    String? appName,
+    String? durationLabel,
+    int? buyPrice,
+    int? sellPrice,
+    Value<String?> notes = const Value.absent(),
+    DateTime? createdAt,
+  }) => PremiumAppProduct(
+    id: id ?? this.id,
+    appName: appName ?? this.appName,
+    durationLabel: durationLabel ?? this.durationLabel,
+    buyPrice: buyPrice ?? this.buyPrice,
+    sellPrice: sellPrice ?? this.sellPrice,
+    notes: notes.present ? notes.value : this.notes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PremiumAppProduct copyWithCompanion(PremiumAppProductsCompanion data) {
+    return PremiumAppProduct(
+      id: data.id.present ? data.id.value : this.id,
+      appName: data.appName.present ? data.appName.value : this.appName,
+      durationLabel:
+          data.durationLabel.present
+              ? data.durationLabel.value
+              : this.durationLabel,
+      buyPrice: data.buyPrice.present ? data.buyPrice.value : this.buyPrice,
+      sellPrice: data.sellPrice.present ? data.sellPrice.value : this.sellPrice,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PremiumAppProduct(')
+          ..write('id: $id, ')
+          ..write('appName: $appName, ')
+          ..write('durationLabel: $durationLabel, ')
+          ..write('buyPrice: $buyPrice, ')
+          ..write('sellPrice: $sellPrice, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    appName,
+    durationLabel,
+    buyPrice,
+    sellPrice,
+    notes,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PremiumAppProduct &&
+          other.id == this.id &&
+          other.appName == this.appName &&
+          other.durationLabel == this.durationLabel &&
+          other.buyPrice == this.buyPrice &&
+          other.sellPrice == this.sellPrice &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt);
+}
+
+class PremiumAppProductsCompanion extends UpdateCompanion<PremiumAppProduct> {
+  final Value<int> id;
+  final Value<String> appName;
+  final Value<String> durationLabel;
+  final Value<int> buyPrice;
+  final Value<int> sellPrice;
+  final Value<String?> notes;
+  final Value<DateTime> createdAt;
+  const PremiumAppProductsCompanion({
+    this.id = const Value.absent(),
+    this.appName = const Value.absent(),
+    this.durationLabel = const Value.absent(),
+    this.buyPrice = const Value.absent(),
+    this.sellPrice = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  PremiumAppProductsCompanion.insert({
+    this.id = const Value.absent(),
+    required String appName,
+    required String durationLabel,
+    required int buyPrice,
+    required int sellPrice,
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : appName = Value(appName),
+       durationLabel = Value(durationLabel),
+       buyPrice = Value(buyPrice),
+       sellPrice = Value(sellPrice);
+  static Insertable<PremiumAppProduct> custom({
+    Expression<int>? id,
+    Expression<String>? appName,
+    Expression<String>? durationLabel,
+    Expression<int>? buyPrice,
+    Expression<int>? sellPrice,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (appName != null) 'app_name': appName,
+      if (durationLabel != null) 'duration_label': durationLabel,
+      if (buyPrice != null) 'buy_price': buyPrice,
+      if (sellPrice != null) 'sell_price': sellPrice,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  PremiumAppProductsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? appName,
+    Value<String>? durationLabel,
+    Value<int>? buyPrice,
+    Value<int>? sellPrice,
+    Value<String?>? notes,
+    Value<DateTime>? createdAt,
+  }) {
+    return PremiumAppProductsCompanion(
+      id: id ?? this.id,
+      appName: appName ?? this.appName,
+      durationLabel: durationLabel ?? this.durationLabel,
+      buyPrice: buyPrice ?? this.buyPrice,
+      sellPrice: sellPrice ?? this.sellPrice,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (appName.present) {
+      map['app_name'] = Variable<String>(appName.value);
+    }
+    if (durationLabel.present) {
+      map['duration_label'] = Variable<String>(durationLabel.value);
+    }
+    if (buyPrice.present) {
+      map['buy_price'] = Variable<int>(buyPrice.value);
+    }
+    if (sellPrice.present) {
+      map['sell_price'] = Variable<int>(sellPrice.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PremiumAppProductsCompanion(')
+          ..write('id: $id, ')
+          ..write('appName: $appName, ')
+          ..write('durationLabel: $durationLabel, ')
+          ..write('buyPrice: $buyPrice, ')
+          ..write('sellPrice: $sellPrice, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SaleBatchAllocationsTable extends SaleBatchAllocations
+    with TableInfo<$SaleBatchAllocationsTable, SaleBatchAllocation> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SaleBatchAllocationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _saleIdMeta = const VerificationMeta('saleId');
+  @override
+  late final GeneratedColumn<int> saleId = GeneratedColumn<int>(
+    'sale_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _batchIdMeta = const VerificationMeta(
+    'batchId',
+  );
+  @override
+  late final GeneratedColumn<int> batchId = GeneratedColumn<int>(
+    'batch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _robuxDeductedMeta = const VerificationMeta(
+    'robuxDeducted',
+  );
+  @override
+  late final GeneratedColumn<int> robuxDeducted = GeneratedColumn<int>(
+    'robux_deducted',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _revenueAllocatedMeta = const VerificationMeta(
+    'revenueAllocated',
+  );
+  @override
+  late final GeneratedColumn<int> revenueAllocated = GeneratedColumn<int>(
+    'revenue_allocated',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    saleId,
+    batchId,
+    robuxDeducted,
+    revenueAllocated,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sale_batch_allocations';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SaleBatchAllocation> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('sale_id')) {
+      context.handle(
+        _saleIdMeta,
+        saleId.isAcceptableOrUnknown(data['sale_id']!, _saleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_saleIdMeta);
+    }
+    if (data.containsKey('batch_id')) {
+      context.handle(
+        _batchIdMeta,
+        batchId.isAcceptableOrUnknown(data['batch_id']!, _batchIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_batchIdMeta);
+    }
+    if (data.containsKey('robux_deducted')) {
+      context.handle(
+        _robuxDeductedMeta,
+        robuxDeducted.isAcceptableOrUnknown(
+          data['robux_deducted']!,
+          _robuxDeductedMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_robuxDeductedMeta);
+    }
+    if (data.containsKey('revenue_allocated')) {
+      context.handle(
+        _revenueAllocatedMeta,
+        revenueAllocated.isAcceptableOrUnknown(
+          data['revenue_allocated']!,
+          _revenueAllocatedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SaleBatchAllocation map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SaleBatchAllocation(
+      id:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}id'],
+          )!,
+      saleId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}sale_id'],
+          )!,
+      batchId:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}batch_id'],
+          )!,
+      robuxDeducted:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}robux_deducted'],
+          )!,
+      revenueAllocated:
+          attachedDatabase.typeMapping.read(
+            DriftSqlType.int,
+            data['${effectivePrefix}revenue_allocated'],
+          )!,
+    );
+  }
+
+  @override
+  $SaleBatchAllocationsTable createAlias(String alias) {
+    return $SaleBatchAllocationsTable(attachedDatabase, alias);
+  }
+}
+
+class SaleBatchAllocation extends DataClass
+    implements Insertable<SaleBatchAllocation> {
+  final int id;
+  final int saleId;
+  final int batchId;
+  final int robuxDeducted;
+  final int revenueAllocated;
+  const SaleBatchAllocation({
+    required this.id,
+    required this.saleId,
+    required this.batchId,
+    required this.robuxDeducted,
+    required this.revenueAllocated,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['sale_id'] = Variable<int>(saleId);
+    map['batch_id'] = Variable<int>(batchId);
+    map['robux_deducted'] = Variable<int>(robuxDeducted);
+    map['revenue_allocated'] = Variable<int>(revenueAllocated);
+    return map;
+  }
+
+  SaleBatchAllocationsCompanion toCompanion(bool nullToAbsent) {
+    return SaleBatchAllocationsCompanion(
+      id: Value(id),
+      saleId: Value(saleId),
+      batchId: Value(batchId),
+      robuxDeducted: Value(robuxDeducted),
+      revenueAllocated: Value(revenueAllocated),
+    );
+  }
+
+  factory SaleBatchAllocation.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SaleBatchAllocation(
+      id: serializer.fromJson<int>(json['id']),
+      saleId: serializer.fromJson<int>(json['saleId']),
+      batchId: serializer.fromJson<int>(json['batchId']),
+      robuxDeducted: serializer.fromJson<int>(json['robuxDeducted']),
+      revenueAllocated: serializer.fromJson<int>(json['revenueAllocated']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'saleId': serializer.toJson<int>(saleId),
+      'batchId': serializer.toJson<int>(batchId),
+      'robuxDeducted': serializer.toJson<int>(robuxDeducted),
+      'revenueAllocated': serializer.toJson<int>(revenueAllocated),
+    };
+  }
+
+  SaleBatchAllocation copyWith({
+    int? id,
+    int? saleId,
+    int? batchId,
+    int? robuxDeducted,
+    int? revenueAllocated,
+  }) => SaleBatchAllocation(
+    id: id ?? this.id,
+    saleId: saleId ?? this.saleId,
+    batchId: batchId ?? this.batchId,
+    robuxDeducted: robuxDeducted ?? this.robuxDeducted,
+    revenueAllocated: revenueAllocated ?? this.revenueAllocated,
+  );
+  SaleBatchAllocation copyWithCompanion(SaleBatchAllocationsCompanion data) {
+    return SaleBatchAllocation(
+      id: data.id.present ? data.id.value : this.id,
+      saleId: data.saleId.present ? data.saleId.value : this.saleId,
+      batchId: data.batchId.present ? data.batchId.value : this.batchId,
+      robuxDeducted:
+          data.robuxDeducted.present
+              ? data.robuxDeducted.value
+              : this.robuxDeducted,
+      revenueAllocated:
+          data.revenueAllocated.present
+              ? data.revenueAllocated.value
+              : this.revenueAllocated,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SaleBatchAllocation(')
+          ..write('id: $id, ')
+          ..write('saleId: $saleId, ')
+          ..write('batchId: $batchId, ')
+          ..write('robuxDeducted: $robuxDeducted, ')
+          ..write('revenueAllocated: $revenueAllocated')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, saleId, batchId, robuxDeducted, revenueAllocated);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SaleBatchAllocation &&
+          other.id == this.id &&
+          other.saleId == this.saleId &&
+          other.batchId == this.batchId &&
+          other.robuxDeducted == this.robuxDeducted &&
+          other.revenueAllocated == this.revenueAllocated);
+}
+
+class SaleBatchAllocationsCompanion
+    extends UpdateCompanion<SaleBatchAllocation> {
+  final Value<int> id;
+  final Value<int> saleId;
+  final Value<int> batchId;
+  final Value<int> robuxDeducted;
+  final Value<int> revenueAllocated;
+  const SaleBatchAllocationsCompanion({
+    this.id = const Value.absent(),
+    this.saleId = const Value.absent(),
+    this.batchId = const Value.absent(),
+    this.robuxDeducted = const Value.absent(),
+    this.revenueAllocated = const Value.absent(),
+  });
+  SaleBatchAllocationsCompanion.insert({
+    this.id = const Value.absent(),
+    required int saleId,
+    required int batchId,
+    required int robuxDeducted,
+    this.revenueAllocated = const Value.absent(),
+  }) : saleId = Value(saleId),
+       batchId = Value(batchId),
+       robuxDeducted = Value(robuxDeducted);
+  static Insertable<SaleBatchAllocation> custom({
+    Expression<int>? id,
+    Expression<int>? saleId,
+    Expression<int>? batchId,
+    Expression<int>? robuxDeducted,
+    Expression<int>? revenueAllocated,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (saleId != null) 'sale_id': saleId,
+      if (batchId != null) 'batch_id': batchId,
+      if (robuxDeducted != null) 'robux_deducted': robuxDeducted,
+      if (revenueAllocated != null) 'revenue_allocated': revenueAllocated,
+    });
+  }
+
+  SaleBatchAllocationsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? saleId,
+    Value<int>? batchId,
+    Value<int>? robuxDeducted,
+    Value<int>? revenueAllocated,
+  }) {
+    return SaleBatchAllocationsCompanion(
+      id: id ?? this.id,
+      saleId: saleId ?? this.saleId,
+      batchId: batchId ?? this.batchId,
+      robuxDeducted: robuxDeducted ?? this.robuxDeducted,
+      revenueAllocated: revenueAllocated ?? this.revenueAllocated,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (saleId.present) {
+      map['sale_id'] = Variable<int>(saleId.value);
+    }
+    if (batchId.present) {
+      map['batch_id'] = Variable<int>(batchId.value);
+    }
+    if (robuxDeducted.present) {
+      map['robux_deducted'] = Variable<int>(robuxDeducted.value);
+    }
+    if (revenueAllocated.present) {
+      map['revenue_allocated'] = Variable<int>(revenueAllocated.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SaleBatchAllocationsCompanion(')
+          ..write('id: $id, ')
+          ..write('saleId: $saleId, ')
+          ..write('batchId: $batchId, ')
+          ..write('robuxDeducted: $robuxDeducted, ')
+          ..write('revenueAllocated: $revenueAllocated')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4061,12 +4892,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AppNotificationsTable appNotifications = $AppNotificationsTable(
     this,
   );
+  late final $PremiumAppProductsTable premiumAppProducts =
+      $PremiumAppProductsTable(this);
+  late final $SaleBatchAllocationsTable saleBatchAllocations =
+      $SaleBatchAllocationsTable(this);
   late final StockDao stockDao = StockDao(this as AppDatabase);
   late final SalesDao salesDao = SalesDao(this as AppDatabase);
   late final InvestorDao investorDao = InvestorDao(this as AppDatabase);
   late final NotificationDao notificationDao = NotificationDao(
     this as AppDatabase,
   );
+  late final PremiumAppDao premiumAppDao = PremiumAppDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4078,6 +4914,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     webOrders,
     investors,
     appNotifications,
+    premiumAppProducts,
+    saleBatchAllocations,
   ];
 }
 
@@ -6056,6 +6894,490 @@ typedef $$AppNotificationsTableProcessedTableManager =
       AppNotification,
       PrefetchHooks Function()
     >;
+typedef $$PremiumAppProductsTableCreateCompanionBuilder =
+    PremiumAppProductsCompanion Function({
+      Value<int> id,
+      required String appName,
+      required String durationLabel,
+      required int buyPrice,
+      required int sellPrice,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+    });
+typedef $$PremiumAppProductsTableUpdateCompanionBuilder =
+    PremiumAppProductsCompanion Function({
+      Value<int> id,
+      Value<String> appName,
+      Value<String> durationLabel,
+      Value<int> buyPrice,
+      Value<int> sellPrice,
+      Value<String?> notes,
+      Value<DateTime> createdAt,
+    });
+
+class $$PremiumAppProductsTableFilterComposer
+    extends Composer<_$AppDatabase, $PremiumAppProductsTable> {
+  $$PremiumAppProductsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get appName => $composableBuilder(
+    column: $table.appName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get durationLabel => $composableBuilder(
+    column: $table.durationLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get buyPrice => $composableBuilder(
+    column: $table.buyPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sellPrice => $composableBuilder(
+    column: $table.sellPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PremiumAppProductsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PremiumAppProductsTable> {
+  $$PremiumAppProductsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get appName => $composableBuilder(
+    column: $table.appName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get durationLabel => $composableBuilder(
+    column: $table.durationLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get buyPrice => $composableBuilder(
+    column: $table.buyPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sellPrice => $composableBuilder(
+    column: $table.sellPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PremiumAppProductsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PremiumAppProductsTable> {
+  $$PremiumAppProductsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get appName =>
+      $composableBuilder(column: $table.appName, builder: (column) => column);
+
+  GeneratedColumn<String> get durationLabel => $composableBuilder(
+    column: $table.durationLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get buyPrice =>
+      $composableBuilder(column: $table.buyPrice, builder: (column) => column);
+
+  GeneratedColumn<int> get sellPrice =>
+      $composableBuilder(column: $table.sellPrice, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$PremiumAppProductsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PremiumAppProductsTable,
+          PremiumAppProduct,
+          $$PremiumAppProductsTableFilterComposer,
+          $$PremiumAppProductsTableOrderingComposer,
+          $$PremiumAppProductsTableAnnotationComposer,
+          $$PremiumAppProductsTableCreateCompanionBuilder,
+          $$PremiumAppProductsTableUpdateCompanionBuilder,
+          (
+            PremiumAppProduct,
+            BaseReferences<
+              _$AppDatabase,
+              $PremiumAppProductsTable,
+              PremiumAppProduct
+            >,
+          ),
+          PremiumAppProduct,
+          PrefetchHooks Function()
+        > {
+  $$PremiumAppProductsTableTableManager(
+    _$AppDatabase db,
+    $PremiumAppProductsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$PremiumAppProductsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$PremiumAppProductsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$PremiumAppProductsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> appName = const Value.absent(),
+                Value<String> durationLabel = const Value.absent(),
+                Value<int> buyPrice = const Value.absent(),
+                Value<int> sellPrice = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PremiumAppProductsCompanion(
+                id: id,
+                appName: appName,
+                durationLabel: durationLabel,
+                buyPrice: buyPrice,
+                sellPrice: sellPrice,
+                notes: notes,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String appName,
+                required String durationLabel,
+                required int buyPrice,
+                required int sellPrice,
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PremiumAppProductsCompanion.insert(
+                id: id,
+                appName: appName,
+                durationLabel: durationLabel,
+                buyPrice: buyPrice,
+                sellPrice: sellPrice,
+                notes: notes,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PremiumAppProductsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PremiumAppProductsTable,
+      PremiumAppProduct,
+      $$PremiumAppProductsTableFilterComposer,
+      $$PremiumAppProductsTableOrderingComposer,
+      $$PremiumAppProductsTableAnnotationComposer,
+      $$PremiumAppProductsTableCreateCompanionBuilder,
+      $$PremiumAppProductsTableUpdateCompanionBuilder,
+      (
+        PremiumAppProduct,
+        BaseReferences<
+          _$AppDatabase,
+          $PremiumAppProductsTable,
+          PremiumAppProduct
+        >,
+      ),
+      PremiumAppProduct,
+      PrefetchHooks Function()
+    >;
+typedef $$SaleBatchAllocationsTableCreateCompanionBuilder =
+    SaleBatchAllocationsCompanion Function({
+      Value<int> id,
+      required int saleId,
+      required int batchId,
+      required int robuxDeducted,
+      Value<int> revenueAllocated,
+    });
+typedef $$SaleBatchAllocationsTableUpdateCompanionBuilder =
+    SaleBatchAllocationsCompanion Function({
+      Value<int> id,
+      Value<int> saleId,
+      Value<int> batchId,
+      Value<int> robuxDeducted,
+      Value<int> revenueAllocated,
+    });
+
+class $$SaleBatchAllocationsTableFilterComposer
+    extends Composer<_$AppDatabase, $SaleBatchAllocationsTable> {
+  $$SaleBatchAllocationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get saleId => $composableBuilder(
+    column: $table.saleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get robuxDeducted => $composableBuilder(
+    column: $table.robuxDeducted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revenueAllocated => $composableBuilder(
+    column: $table.revenueAllocated,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SaleBatchAllocationsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SaleBatchAllocationsTable> {
+  $$SaleBatchAllocationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get saleId => $composableBuilder(
+    column: $table.saleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get batchId => $composableBuilder(
+    column: $table.batchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get robuxDeducted => $composableBuilder(
+    column: $table.robuxDeducted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revenueAllocated => $composableBuilder(
+    column: $table.revenueAllocated,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SaleBatchAllocationsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SaleBatchAllocationsTable> {
+  $$SaleBatchAllocationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get saleId =>
+      $composableBuilder(column: $table.saleId, builder: (column) => column);
+
+  GeneratedColumn<int> get batchId =>
+      $composableBuilder(column: $table.batchId, builder: (column) => column);
+
+  GeneratedColumn<int> get robuxDeducted => $composableBuilder(
+    column: $table.robuxDeducted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get revenueAllocated => $composableBuilder(
+    column: $table.revenueAllocated,
+    builder: (column) => column,
+  );
+}
+
+class $$SaleBatchAllocationsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SaleBatchAllocationsTable,
+          SaleBatchAllocation,
+          $$SaleBatchAllocationsTableFilterComposer,
+          $$SaleBatchAllocationsTableOrderingComposer,
+          $$SaleBatchAllocationsTableAnnotationComposer,
+          $$SaleBatchAllocationsTableCreateCompanionBuilder,
+          $$SaleBatchAllocationsTableUpdateCompanionBuilder,
+          (
+            SaleBatchAllocation,
+            BaseReferences<
+              _$AppDatabase,
+              $SaleBatchAllocationsTable,
+              SaleBatchAllocation
+            >,
+          ),
+          SaleBatchAllocation,
+          PrefetchHooks Function()
+        > {
+  $$SaleBatchAllocationsTableTableManager(
+    _$AppDatabase db,
+    $SaleBatchAllocationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer:
+              () => $$SaleBatchAllocationsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer:
+              () => $$SaleBatchAllocationsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer:
+              () => $$SaleBatchAllocationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> saleId = const Value.absent(),
+                Value<int> batchId = const Value.absent(),
+                Value<int> robuxDeducted = const Value.absent(),
+                Value<int> revenueAllocated = const Value.absent(),
+              }) => SaleBatchAllocationsCompanion(
+                id: id,
+                saleId: saleId,
+                batchId: batchId,
+                robuxDeducted: robuxDeducted,
+                revenueAllocated: revenueAllocated,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int saleId,
+                required int batchId,
+                required int robuxDeducted,
+                Value<int> revenueAllocated = const Value.absent(),
+              }) => SaleBatchAllocationsCompanion.insert(
+                id: id,
+                saleId: saleId,
+                batchId: batchId,
+                robuxDeducted: robuxDeducted,
+                revenueAllocated: revenueAllocated,
+              ),
+          withReferenceMapper:
+              (p0) =>
+                  p0
+                      .map(
+                        (e) => (
+                          e.readTable(table),
+                          BaseReferences(db, table, e),
+                        ),
+                      )
+                      .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SaleBatchAllocationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SaleBatchAllocationsTable,
+      SaleBatchAllocation,
+      $$SaleBatchAllocationsTableFilterComposer,
+      $$SaleBatchAllocationsTableOrderingComposer,
+      $$SaleBatchAllocationsTableAnnotationComposer,
+      $$SaleBatchAllocationsTableCreateCompanionBuilder,
+      $$SaleBatchAllocationsTableUpdateCompanionBuilder,
+      (
+        SaleBatchAllocation,
+        BaseReferences<
+          _$AppDatabase,
+          $SaleBatchAllocationsTable,
+          SaleBatchAllocation
+        >,
+      ),
+      SaleBatchAllocation,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6072,4 +7394,8 @@ class $AppDatabaseManager {
       $$InvestorsTableTableManager(_db, _db.investors);
   $$AppNotificationsTableTableManager get appNotifications =>
       $$AppNotificationsTableTableManager(_db, _db.appNotifications);
+  $$PremiumAppProductsTableTableManager get premiumAppProducts =>
+      $$PremiumAppProductsTableTableManager(_db, _db.premiumAppProducts);
+  $$SaleBatchAllocationsTableTableManager get saleBatchAllocations =>
+      $$SaleBatchAllocationsTableTableManager(_db, _db.saleBatchAllocations);
 }

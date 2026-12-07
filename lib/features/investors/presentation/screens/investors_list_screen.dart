@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -44,14 +45,11 @@ class InvestorsListScreen extends ConsumerWidget {
                     horizontal: 12,
                     vertical: 6,
                   ),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentLime,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  decoration: context.accentFillDecoration(borderRadius: 16),
                   child: Text(
                     '+ Tambah',
                     style: AppTypography.micro.copyWith(
-                      color: AppColors.textOnLime,
+                      color: context.onAccent,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -66,7 +64,7 @@ class InvestorsListScreen extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             SurfaceCard(
-              borderColor: AppColors.limeBorder,
+              borderColor: context.accentBorder,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -78,7 +76,7 @@ class InvestorsListScreen extends ConsumerWidget {
                   Text(
                     CurrencyFormatter.rupiah(totalCapital),
                     style: AppTypography.display.copyWith(
-                      color: AppColors.accentLime,
+                      color: context.accentText,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -110,7 +108,7 @@ class InvestorsListScreen extends ConsumerWidget {
                           Text(
                             CurrencyFormatter.rupiah(estShare),
                             style: AppTypography.bodyMedium.copyWith(
-                              color: AppColors.accentLime,
+                              color: context.accentText,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -227,7 +225,7 @@ class InvestorsListScreen extends ConsumerWidget {
                                 vertical: 10,
                               ),
                               decoration: BoxDecoration(
-                                color: AppColors.bgInput,
+                                color: context.surfaceInput,
                                 borderRadius: BorderRadius.circular(11),
                               ),
                               child: Row(
@@ -237,13 +235,13 @@ class InvestorsListScreen extends ConsumerWidget {
                                   Text(
                                     CurrencyFormatter.rupiah(inv.capitalAmount),
                                     style: AppTypography.cardHeading.copyWith(
-                                      color: AppColors.accentLime,
+                                      color: context.accentText,
                                     ),
                                   ),
                                   Text(
                                     inv.profitShareScheme,
                                     style: AppTypography.label.copyWith(
-                                      color: AppColors.textPrimary,
+                                      color: context.textPrimary,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -275,11 +273,10 @@ class InvestorsListScreen extends ConsumerWidget {
                                       height: 36,
                                       child: OutlinedButton(
                                         style: OutlinedButton.styleFrom(
-                                          backgroundColor:
-                                              AppColors.badgeLimeBg,
-                                          foregroundColor: AppColors.accentLime,
+                                          backgroundColor: context.accentBg,
+                                          foregroundColor: context.accentText,
                                           side: BorderSide(
-                                            color: AppColors.limeBorder,
+                                            color: context.accentBorder,
                                           ),
                                           shape: RoundedRectangleBorder(
                                             borderRadius: BorderRadius.circular(
@@ -305,7 +302,7 @@ class InvestorsListScreen extends ConsumerWidget {
                                         child: Text(
                                           'Tandai Lunas',
                                           style: AppTypography.micro.copyWith(
-                                            color: AppColors.accentLime,
+                                            color: context.accentText,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),

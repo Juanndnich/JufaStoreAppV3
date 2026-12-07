@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/services/preferences_service.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -91,7 +91,7 @@ class WebOrderDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
             children: [
               SurfaceCard(
-                borderColor: AppColors.limeBorder,
+                borderColor: context.accentBorder,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -114,7 +114,7 @@ class WebOrderDetailScreen extends ConsumerWidget {
                     Text(
                       CurrencyFormatter.rupiah(order.totalPrice),
                       style: AppTypography.display.copyWith(
-                        color: AppColors.accentLime,
+                        color: context.accentText,
                       ),
                     ),
                   ],
@@ -145,17 +145,17 @@ class WebOrderDetailScreen extends ConsumerWidget {
                 height: 46,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: AppColors.bgCard,
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.borderSubtle),
+                    backgroundColor: context.surfaceCard,
+                    foregroundColor: context.textPrimary,
+                    side: BorderSide(color: context.subtleBorder),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(23),
                     ),
                   ),
-                  icon: const Icon(
+                  icon: Icon(
                     LucideIcons.messageCircle,
                     size: 16,
-                    color: AppColors.accentLime,
+                    color: context.accentText,
                   ),
                   label: Text(
                     'Hubungi via WhatsApp',
@@ -233,7 +233,7 @@ class _InfoRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -246,7 +246,7 @@ class _InfoRow extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: AppTypography.label.copyWith(
-                color: AppColors.textPrimary,
+                color: context.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),

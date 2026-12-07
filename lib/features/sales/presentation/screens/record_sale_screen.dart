@@ -2,9 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../../core/database/app_database.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -13,6 +15,7 @@ import '../../../../core/widgets/dark_alert_dialog.dart';
 import '../../../../core/widgets/primary_lime_button.dart';
 import '../../../../core/widgets/surface_card.dart';
 import '../../../dashboard/presentation/controllers/dashboard_controller.dart';
+import '../../../premium_catalog/presentation/controllers/premium_catalog_controller.dart';
 import '../../../stock/presentation/controllers/stock_controller.dart';
 import '../../data/sales_repository.dart';
 
@@ -30,10 +33,12 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
   final _robloxUserCtrl = TextEditingController();
   final _robuxQtyCtrl = TextEditingController();
 
-  // App Premium form
+  // App Premium form (Reseller: Modal Supplier vs Harga Jual)
   final _appNameCtrl = TextEditingController();
   final _durationCtrl = TextEditingController();
+  final _modalCtrl = TextEditingController();
   final _nominalCtrl = TextEditingController();
+  final _appNotesCtrl = TextEditingController();
 
   DateTime _saleDate = DateTime.now();
   bool _saving = false;
@@ -44,8 +49,21 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
     _robuxQtyCtrl.dispose();
     _appNameCtrl.dispose();
     _durationCtrl.dispose();
+    _modalCtrl.dispose();
     _nominalCtrl.dispose();
+    _appNotesCtrl.dispose();
     super.dispose();
+  }
+
+  void _applyCatalogProduct(PremiumAppProduct product) {
+    UiFeedback.click();
+    setState(() {
+      _appNameCtrl.text = product.appName;
+      _durationCtrl.text = product.durationLabel;
+      _modalCtrl.text = product.buyPrice > 0 ? product.buyPrice.toString() : '';
+      _nominalCtrl.text = product.sellPrice.toString();
+      _appNotesCtrl.text = product.notes ?? '';
+    });
   }
 
   Future<void> _pickDate() async {
@@ -134,13 +152,14 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
   Future<void> _savePremiumAppSale() async {
     final appName = _appNameCtrl.text.trim();
     final duration = _durationCtrl.text.trim();
+    final modal = CurrencyFormatter.parseInt(_modalCtrl.text);
     final nominal = CurrencyFormatter.parseInt(_nominalCtrl.text);
 
     if (appName.isEmpty || duration.isEmpty || nominal <= 0) {
       await DarkAlertDialog.showMessage(
         context,
         title: 'Data Belum Lengkap',
-        message: 'Isi Nama Aplikasi, Durasi, dan Nominal Pembayaran.',
+        message: 'Isi Nama Aplikasi, Durasi, dan Harga Jual (Pembayaran).',
         tone: AlertTone.warning,
       );
       return;
@@ -154,18 +173,23 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
             appName: appName,
             durationLabel: duration,
             totalPrice: nominal,
+            costAmount: modal,
             saleDate: _saleDate,
+            notes: _appNotesCtrl.text,
           );
       if (!mounted) return;
       _appNameCtrl.clear();
       _durationCtrl.clear();
+      _modalCtrl.clear();
       _nominalCtrl.clear();
+      _appNotesCtrl.clear();
       setState(() => _saleDate = DateTime.now());
+      final profit = nominal - modal;
       await DarkAlertDialog.showMessage(
         context,
         title: 'Penjualan App Premium Tercatat!',
         message:
-            '$appName ($duration) sebesar ${CurrencyFormatter.rupiah(nominal)} berhasil masuk ke riwayat penjualan.',
+            '$appName ($duration) sebesar ${CurrencyFormatter.rupiah(nominal)} (Laba ${CurrencyFormatter.rupiah(profit, showPlus: true)}) berhasil masuk ke riwayat.',
         tone: AlertTone.success,
       );
     } catch (e) {
@@ -186,6 +210,8 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
     final sellRate = ref.watch(dashboardSellRateProvider);
     final activeBatches =
         ref.watch(activeStockBatchesProvider).valueOrNull ?? [];
+    final catalog = ref.watch(premiumCatalogProvider).valueOrNull ?? [];
+
     final qty = CurrencyFormatter.parseInt(_robuxQtyCtrl.text);
     final estPrice = (qty * sellRate).round();
 
@@ -208,10 +234,15 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
     }
     final estProfit = estPrice - estCost;
 
+    final appModal = CurrencyFormatter.parseInt(_modalCtrl.text);
+    final appSell = CurrencyFormatter.parseInt(_nominalCtrl.text);
+    final appProfit = appSell - appModal;
+
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
           children: [
             Row(
@@ -229,23 +260,23 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.bgCard,
+                      color: context.surfaceCard,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.borderSubtle),
+                      border: Border.all(color: context.subtleBorder),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           LucideIcons.history,
                           size: 14,
-                          color: AppColors.accentLime,
+                          color: context.accentText,
                         ),
                         const SizedBox(width: 6),
                         Text(
                           'Riwayat',
                           style: AppTypography.micro.copyWith(
-                            color: AppColors.textPrimary,
+                            color: context.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -259,8 +290,12 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
             Container(
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: AppColors.bgCard,
+                color: context.surfaceCard,
                 borderRadius: BorderRadius.circular(20),
+                border:
+                    context.isLightMode
+                        ? Border.all(color: context.subtleBorder)
+                        : null,
               ),
               child: Row(
                 children: [
@@ -331,7 +366,7 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                           ),
                           const SizedBox(height: 14),
                           SurfaceCard(
-                            borderColor: AppColors.limeBorder,
+                            borderColor: context.accentBorder,
                             child: Column(
                               children: [
                                 _SummaryLine(
@@ -342,7 +377,7 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                                           : 'Belum diatur',
                                   valueColor:
                                       sellRate > 0
-                                          ? AppColors.textPrimary
+                                          ? context.textPrimary
                                           : AppColors.warningText,
                                 ),
                                 const SizedBox(height: 8),
@@ -359,7 +394,7 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                                   ),
                                   valueColor:
                                       estProfit >= 0
-                                          ? AppColors.accentLime
+                                          ? context.accentText
                                           : AppColors.dangerText,
                                 ),
                               ],
@@ -376,6 +411,105 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                       : Column(
                         key: const ValueKey('form_app_premium'),
                         children: [
+                          // Quick Reseller Catalog Picker
+                          SurfaceCard(
+                            borderColor: context.accentBorder,
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      'Pilih Cepat dari Katalog',
+                                      style: AppTypography.cardHeading,
+                                    ),
+                                    GestureDetector(
+                                      onTap:
+                                          () => context.push(
+                                            AppRoutes.premiumCatalog,
+                                          ),
+                                      child: Text(
+                                        'Kelola Katalog →',
+                                        style: AppTypography.caption.copyWith(
+                                          color: context.accentText,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                if (catalog.isEmpty)
+                                  const Text(
+                                    'Belum ada produk di katalog reseller. Klik "Kelola Katalog" untuk menyimpan daftar harga modal & jual Anda.',
+                                    style: AppTypography.micro,
+                                  )
+                                else
+                                  SizedBox(
+                                    height: 54,
+                                    child: ListView.separated(
+                                      scrollDirection: Axis.horizontal,
+                                      itemCount: catalog.length,
+                                      separatorBuilder:
+                                          (_, __) => const SizedBox(width: 8),
+                                      itemBuilder: (context, idx) {
+                                        final p = catalog[idx];
+                                        return GestureDetector(
+                                          onTap: () => _applyCatalogProduct(p),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                              vertical: 7,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: context.surfaceInput,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: context.accentBorder,
+                                              ),
+                                            ),
+                                            child: Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  '${p.appName} • ${p.durationLabel}',
+                                                  style: AppTypography.micro
+                                                      .copyWith(
+                                                        color:
+                                                            context.textPrimary,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                ),
+                                                Text(
+                                                  CurrencyFormatter.rupiah(
+                                                    p.sellPrice,
+                                                  ),
+                                                  style: AppTypography.micro
+                                                      .copyWith(
+                                                        color:
+                                                            context.accentText,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                           SurfaceCard(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,6 +541,62 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Modal Supplier',
+                                            style: AppTypography.label,
+                                          ),
+                                          const SizedBox(height: 6),
+                                          TextField(
+                                            controller: _modalCtrl,
+                                            keyboardType: TextInputType.number,
+                                            onChanged: (_) => setState(() {}),
+                                            style: AppTypography.bodyMedium,
+                                            decoration: const InputDecoration(
+                                              hintText: 'Rp 0',
+                                              prefixText: 'Rp ',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            'Harga Jual *',
+                                            style: AppTypography.label,
+                                          ),
+                                          const SizedBox(height: 6),
+                                          TextField(
+                                            controller: _nominalCtrl,
+                                            keyboardType: TextInputType.number,
+                                            onChanged: (_) => setState(() {}),
+                                            style: AppTypography.bodyMedium
+                                                .copyWith(
+                                                  color: context.accentText,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                            decoration: const InputDecoration(
+                                              hintText: 'Rp 0',
+                                              prefixText: 'Rp ',
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
                                 const Text(
                                   'Tanggal Pembelian',
                                   style: AppTypography.label,
@@ -418,17 +608,45 @@ class _RecordSaleScreenState extends ConsumerState<RecordSaleScreen> {
                                 ),
                                 const SizedBox(height: 12),
                                 const Text(
-                                  'Nominal Pembayaran *',
+                                  'Catatan / Email Pelanggan (Opsional)',
                                   style: AppTypography.label,
                                 ),
                                 const SizedBox(height: 6),
                                 TextField(
-                                  controller: _nominalCtrl,
-                                  keyboardType: TextInputType.number,
+                                  controller: _appNotesCtrl,
                                   style: AppTypography.bodyMedium,
                                   decoration: const InputDecoration(
-                                    hintText: 'Rp 0',
+                                    hintText: 'Contoh: Akun sharing / garansi',
                                   ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          SurfaceCard(
+                            borderColor: context.accentBorder,
+                            child: Column(
+                              children: [
+                                _SummaryLine(
+                                  label: 'Modal Supplier',
+                                  value: CurrencyFormatter.rupiah(appModal),
+                                ),
+                                const SizedBox(height: 8),
+                                _SummaryLine(
+                                  label: 'Harga Jual',
+                                  value: CurrencyFormatter.rupiah(appSell),
+                                ),
+                                const SizedBox(height: 8),
+                                _SummaryLine(
+                                  label: 'Laba Bersih Reseller',
+                                  value: CurrencyFormatter.rupiah(
+                                    appProfit,
+                                    showPlus: true,
+                                  ),
+                                  valueColor:
+                                      appProfit >= 0
+                                          ? context.accentText
+                                          : AppColors.dangerText,
                                 ),
                               ],
                             ),
@@ -468,15 +686,15 @@ class _TabPill extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.microPress,
           height: 36,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.accentLime : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
-          ),
+          decoration:
+              selected
+                  ? context.accentFillDecoration(borderRadius: 16)
+                  : BoxDecoration(borderRadius: BorderRadius.circular(16)),
           alignment: Alignment.center,
           child: Text(
             label,
             style: AppTypography.label.copyWith(
-              color: selected ? AppColors.textOnLime : AppColors.textSecondary,
+              color: selected ? context.onAccent : context.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
@@ -500,19 +718,15 @@ class _DateRow extends StatelessWidget {
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: AppColors.bgInput,
+          color: context.surfaceInput,
           borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: AppColors.borderSubtle),
+          border: Border.all(color: context.subtleBorder),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(value, style: AppTypography.bodyMedium),
-            const Icon(
-              LucideIcons.calendar,
-              size: 16,
-              color: AppColors.accentLime,
-            ),
+            Icon(LucideIcons.calendar, size: 16, color: context.accentText),
           ],
         ),
       ),
@@ -524,12 +738,12 @@ class _SummaryLine extends StatelessWidget {
   const _SummaryLine({
     required this.label,
     required this.value,
-    this.valueColor = AppColors.textPrimary,
+    this.valueColor,
   });
 
   final String label;
   final String value;
-  final Color valueColor;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -540,7 +754,7 @@ class _SummaryLine extends StatelessWidget {
         Text(
           value,
           style: AppTypography.bodyMedium.copyWith(
-            color: valueColor,
+            color: valueColor ?? context.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),

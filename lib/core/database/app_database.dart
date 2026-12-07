@@ -4,11 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'daos/investor_dao.dart';
 import 'daos/notification_dao.dart';
+import 'daos/premium_app_dao.dart';
 import 'daos/sales_dao.dart';
 import 'daos/stock_dao.dart';
 import 'tables/app_notifications_table.dart';
 import 'tables/investors_table.dart';
 import 'tables/personal_usages_table.dart';
+import 'tables/premium_app_products_table.dart';
+import 'tables/sale_batch_allocations_table.dart';
 import 'tables/sales_transactions_table.dart';
 import 'tables/stock_batches_table.dart';
 import 'tables/web_orders_table.dart';
@@ -23,14 +26,16 @@ part 'app_database.g.dart';
     WebOrders,
     Investors,
     AppNotifications,
+    PremiumAppProducts,
+    SaleBatchAllocations,
   ],
-  daos: [StockDao, SalesDao, InvestorDao, NotificationDao],
+  daos: [StockDao, SalesDao, InvestorDao, NotificationDao, PremiumAppDao],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -41,6 +46,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.createTable(appNotifications);
+      }
+      if (from < 4) {
+        await m.createTable(premiumAppProducts);
+        await m.createTable(saleBatchAllocations);
       }
     },
   );
@@ -57,6 +66,8 @@ class AppDatabase extends _$AppDatabase {
       await delete(webOrders).go();
       await delete(investors).go();
       await delete(appNotifications).go();
+      await delete(premiumAppProducts).go();
+      await delete(saleBatchAllocations).go();
     });
   }
 }

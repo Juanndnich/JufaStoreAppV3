@@ -22,10 +22,11 @@ class BackupRestoreService {
     final webOrders = await _db.salesDao.getAllWebOrders();
     final investors = await _db.investorDao.getAllInvestors();
     final notifications = await _db.select(_db.appNotifications).get();
+    final premiumProducts = await _db.premiumAppDao.getAllProducts();
 
     final payload = {
       'app': 'jufa_store',
-      'schemaVersion': 2,
+      'schemaVersion': 3,
       'exportedAt': DateTime.now().toIso8601String(),
       'preferences': {
         'profileName': _prefs.profileName,
@@ -133,6 +134,18 @@ class BackupRestoreService {
                   'isRead': n.isRead,
                   'payload': n.payload,
                   'createdAt': n.createdAt.toIso8601String(),
+                },
+              )
+              .toList(),
+      'premiumAppProducts':
+          premiumProducts
+              .map(
+                (prod) => {
+                  'appName': prod.appName,
+                  'durationLabel': prod.durationLabel,
+                  'buyPrice': prod.buyPrice,
+                  'sellPrice': prod.sellPrice,
+                  'notes': prod.notes,
                 },
               )
               .toList(),
@@ -298,6 +311,20 @@ class BackupRestoreService {
                   ? DateTime.parse(item['createdAt'] as String)
                   : DateTime.now(),
             ),
+          ),
+        );
+      }
+
+      final premiumProducts =
+          (data['premiumAppProducts'] as List<dynamic>?) ?? [];
+      for (final item in premiumProducts.cast<Map<String, dynamic>>()) {
+        await _db.premiumAppDao.insertProduct(
+          PremiumAppProductsCompanion.insert(
+            appName: item['appName'] as String,
+            durationLabel: item['durationLabel'] as String,
+            buyPrice: (item['buyPrice'] as int?) ?? 0,
+            sellPrice: item['sellPrice'] as int,
+            notes: Value(item['notes'] as String?),
           ),
         );
       }

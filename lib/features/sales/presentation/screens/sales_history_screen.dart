@@ -11,6 +11,7 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -28,8 +29,29 @@ class SalesHistoryScreen extends ConsumerStatefulWidget {
 }
 
 class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
+  final _searchCtrl = TextEditingController();
   String _filter = 'all'; // 'all', 'robux', 'premium_app'
+  String _period = 'all'; // 'all', 'today', '7d', 'month'
   bool _exporting = false;
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  bool _matchesPeriod(DateTime dt) {
+    if (_period == 'all') return true;
+    final now = DateTime.now();
+    final todayStart = DateTime(now.year, now.month, now.day);
+    return switch (_period) {
+      'today' =>
+        dt.year == now.year && dt.month == now.month && dt.day == now.day,
+      '7d' => !dt.isBefore(todayStart.subtract(const Duration(days: 6))),
+      'month' => dt.year == now.year && dt.month == now.month,
+      _ => true,
+    };
+  }
 
   Future<void> _exportCsv(List<SalesTransaction> items) async {
     if (_exporting) return;
@@ -51,8 +73,7 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
           );
       for (final s in items) {
         String esc(String v) {
-          final safe =
-              RegExp(r'^[=+\-@]').hasMatch(v) ? "'$v" : v;
+          final safe = RegExp(r'^[=+\-@]').hasMatch(v) ? "'$v" : v;
           return '"${safe.replaceAll('"', '""')}"';
         }
 
@@ -95,10 +116,23 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final sales = ref.watch(allSalesProvider).valueOrNull ?? [];
+    final q = _searchCtrl.text.trim().toLowerCase();
     final filtered =
-        _filter == 'all'
-            ? sales
-            : sales.where((s) => s.saleType == _filter).toList();
+        sales.where((s) {
+          if (_filter != 'all' && s.saleType != _filter) return false;
+          if (!_matchesPeriod(s.saleDate)) return false;
+          if (q.isNotEmpty) {
+            final matchProd = s.productName.toLowerCase().contains(q);
+            final matchUser =
+                (s.robloxUsername ?? '').toLowerCase().contains(q);
+            final matchNote = (s.notes ?? '').toLowerCase().contains(q);
+            if (!matchProd && !matchUser && !matchNote) return false;
+          }
+          return true;
+        }).toList();
+
+    final sumOmzet = filtered.fold<int>(0, (acc, s) => acc + s.totalPrice);
+    final sumProfit = filtered.fold<int>(0, (acc, s) => acc + s.profitAmount);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -124,27 +158,138 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Row(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 10),
+              child: Column(
                 children: [
-                  _FilterChip(
-                    label: 'Semua',
-                    selected: _filter == 'all',
-                    onTap: () => setState(() => _filter = 'all'),
+                  TextField(
+                    controller: _searchCtrl,
+                    onChanged: (_) => setState(() {}),
+                    style: AppTypography.bodyMedium,
+                    decoration: InputDecoration(
+                      hintText: 'Cari produk, akun Roblox, atau catatan...',
+                      prefixIcon: Icon(
+                        LucideIcons.search,
+                        size: 16,
+                        color: context.accentText,
+                      ),
+                      suffixIcon:
+                          _searchCtrl.text.isNotEmpty
+                              ? IconButton(
+                                icon: const Icon(LucideIcons.x, size: 15),
+                                onPressed: () {
+                                  _searchCtrl.clear();
+                                  setState(() {});
+                                },
+                              )
+                              : null,
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  _FilterChip(
-                    label: 'Robux',
-                    selected: _filter == SaleType.robux.key,
-                    onTap: () => setState(() => _filter = SaleType.robux.key),
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        _FilterChip(
+                          label: 'Semua',
+                          selected: _filter == 'all',
+                          onTap: () => setState(() => _filter = 'all'),
+                        ),
+                        const SizedBox(width: 8),
+                        _FilterChip(
+                          label: 'Robux',
+                          selected: _filter == SaleType.robux.key,
+                          onTap:
+                              () => setState(() => _filter = SaleType.robux.key),
+                        ),
+                        const SizedBox(width: 8),
+                        _FilterChip(
+                          label: 'App Premium',
+                          selected: _filter == SaleType.premiumApp.key,
+                          onTap:
+                              () => setState(
+                                () => _filter = SaleType.premiumApp.key,
+                              ),
+                        ),
+                        const SizedBox(width: 12),
+                        _PeriodChip(
+                          label: 'Semua Waktu',
+                          selected: _period == 'all',
+                          onTap: () => setState(() => _period = 'all'),
+                        ),
+                        const SizedBox(width: 6),
+                        _PeriodChip(
+                          label: 'Hari Ini',
+                          selected: _period == 'today',
+                          onTap: () => setState(() => _period = 'today'),
+                        ),
+                        const SizedBox(width: 6),
+                        _PeriodChip(
+                          label: '7 Hari',
+                          selected: _period == '7d',
+                          onTap: () => setState(() => _period = '7d'),
+                        ),
+                        const SizedBox(width: 6),
+                        _PeriodChip(
+                          label: 'Bulan Ini',
+                          selected: _period == 'month',
+                          onTap: () => setState(() => _period = 'month'),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 8),
-                  _FilterChip(
-                    label: 'App Premium',
-                    selected: _filter == SaleType.premiumApp.key,
-                    onTap:
-                        () => setState(() => _filter = SaleType.premiumApp.key),
-                  ),
+                  if (filtered.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    SurfaceCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      borderColor: context.accentBorder,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${filtered.length} Transaksi',
+                                  style: AppTypography.micro,
+                                ),
+                                Text(
+                                  CurrencyFormatter.rupiah(sumOmzet),
+                                  style: AppTypography.bodyMedium.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              const Text(
+                                'Total Profit',
+                                style: AppTypography.micro,
+                              ),
+                              Text(
+                                CurrencyFormatter.rupiah(
+                                  sumProfit,
+                                  showPlus: true,
+                                ),
+                                style: AppTypography.bodyMedium.copyWith(
+                                  color:
+                                      sumProfit >= 0
+                                          ? context.accentText
+                                          : AppColors.dangerText,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -161,20 +306,24 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
-                              children: const [
-                                Icon(
+                              children: [
+                                const Icon(
                                   LucideIcons.receiptText,
                                   size: 32,
                                   color: AppColors.textMuted,
                                 ),
-                                SizedBox(height: 10),
+                                const SizedBox(height: 10),
                                 Text(
-                                  'Belum Ada Riwayat Penjualan',
+                                  sales.isEmpty
+                                      ? 'Belum Ada Riwayat Penjualan'
+                                      : 'Tidak Ada Transaksi Cocok',
                                   style: AppTypography.cardHeading,
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
-                                  'Semua transaksi Robux dan App Premium yang dicatat akan tampil di sini.',
+                                  sales.isEmpty
+                                      ? 'Semua transaksi Robux dan App Premium yang dicatat akan tampil di sini.'
+                                      : 'Ubah kata kunci pencarian atau filter periode di atas.',
                                   textAlign: TextAlign.center,
                                   style: AppTypography.label,
                                 ),
@@ -203,16 +352,31 @@ class _SalesHistoryScreenState extends ConsumerState<SalesHistoryScreen> {
                                       MainAxisAlignment.spaceBetween,
                                   children: [
                                     Expanded(
-                                      child: Text(
-                                        item.productName,
-                                        style: AppTypography.bodyMedium,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.productName,
+                                            style: AppTypography.bodyMedium,
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            item.robloxUsername != null
+                                                ? '${item.robloxUsername}  |  ${DateFormatter.shortDate(item.saleDate)}'
+                                                : DateFormatter.dateTime(
+                                                  item.saleDate,
+                                                ),
+                                            style: AppTypography.micro,
+                                          ),
+                                        ],
                                       ),
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
                                       CurrencyFormatter.rupiah(item.totalPrice),
                                       style: AppTypography.bodyMedium.copyWith(
-                                        color: AppColors.accentLime,
+                                        color: context.accentText,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -250,18 +414,56 @@ class _FilterChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: AppMotion.microPress,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration:
+            selected
+                ? context.accentFillDecoration(borderRadius: 18)
+                : BoxDecoration(
+                  color: context.surfaceCard,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: context.subtleBorder),
+                ),
+        child: Text(
+          label,
+          style: AppTypography.micro.copyWith(
+            color: selected ? context.onAccent : context.textSecondary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PeriodChip extends StatelessWidget {
+  const _PeriodChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: AppMotion.microPress,
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? AppColors.accentLime : AppColors.bgCard,
+          color: selected ? context.accentBg : context.surfaceInput,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? AppColors.accentLime : AppColors.borderSubtle,
+            color: selected ? context.accentBorder : context.subtleBorder,
           ),
         ),
         child: Text(
           label,
           style: AppTypography.micro.copyWith(
-            color: selected ? AppColors.textOnLime : AppColors.textSecondary,
-            fontWeight: FontWeight.w600,
+            color: selected ? context.accentText : context.textSecondary,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ),

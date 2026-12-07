@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -61,23 +62,22 @@ class _StockMainScreenState extends ConsumerState<StockMainScreen> {
                         horizontal: 14,
                         vertical: 8,
                       ),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentLime,
-                        borderRadius: BorderRadius.circular(20),
+                      decoration: context.accentFillDecoration(
+                        borderRadius: 20,
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             LucideIcons.plus,
                             size: 15,
-                            color: AppColors.textOnLime,
+                            color: context.onAccent,
                           ),
                           const SizedBox(width: 5),
                           Text(
                             _selectedTab == 2 ? 'Catat' : 'Tambah',
                             style: AppTypography.label.copyWith(
-                              color: AppColors.textOnLime,
+                              color: context.onAccent,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -94,8 +94,12 @@ class _StockMainScreenState extends ConsumerState<StockMainScreen> {
               child: Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: AppColors.bgCard,
+                  color: context.surfaceCard,
                   borderRadius: BorderRadius.circular(22),
+                  border:
+                      context.isLightMode
+                          ? Border.all(color: context.subtleBorder)
+                          : null,
                 ),
                 child: Row(
                   children: [
@@ -152,7 +156,7 @@ class _StockMainScreenState extends ConsumerState<StockMainScreen> {
                                   Text(
                                     CurrencyFormatter.robux(totalRobux),
                                     style: AppTypography.display.copyWith(
-                                      color: AppColors.accentLime,
+                                      color: context.accentText,
                                     ),
                                   ),
                                 ],
@@ -263,7 +267,7 @@ class _StockMainScreenState extends ConsumerState<StockMainScreen> {
                                   Container(
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: AppColors.bgInput,
+                                      color: context.surfaceInput,
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Row(
@@ -293,7 +297,7 @@ class _StockMainScreenState extends ConsumerState<StockMainScreen> {
                                             ),
                                             color:
                                                 profit >= 0
-                                                    ? AppColors.accentLime
+                                                    ? context.accentText
                                                     : AppColors.dangerText,
                                           ),
                                         ),
@@ -403,15 +407,15 @@ class _SegmentTab extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.microPress,
           height: 36,
-          decoration: BoxDecoration(
-            color: selected ? AppColors.accentLime : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-          ),
+          decoration:
+              selected
+                  ? context.accentFillDecoration(borderRadius: 18)
+                  : BoxDecoration(borderRadius: BorderRadius.circular(18)),
           alignment: Alignment.center,
           child: Text(
             label,
             style: AppTypography.label.copyWith(
-              color: selected ? AppColors.textOnLime : AppColors.textSecondary,
+              color: selected ? context.onAccent : context.textSecondary,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
@@ -422,15 +426,11 @@ class _SegmentTab extends StatelessWidget {
 }
 
 class _MiniMetric extends StatelessWidget {
-  const _MiniMetric({
-    required this.label,
-    required this.value,
-    this.color = AppColors.textPrimary,
-  });
+  const _MiniMetric({required this.label, required this.value, this.color});
 
   final String label;
   final String value;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -442,7 +442,7 @@ class _MiniMetric extends StatelessWidget {
         Text(
           value,
           style: AppTypography.label.copyWith(
-            color: color,
+            color: color ?? context.textPrimary,
             fontWeight: FontWeight.w700,
           ),
         ),

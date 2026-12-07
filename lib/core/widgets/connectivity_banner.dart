@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../services/connectivity_service.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_motion.dart';
+import '../theme/app_theme_ext.dart';
 import '../theme/app_typography.dart';
 
 class ConnectivityBannerOverlay extends ConsumerStatefulWidget {
@@ -94,7 +95,7 @@ class _ConnectivityBannerOverlayState
                           border: Border.all(
                             color:
                                 _isOnline
-                                    ? AppColors.limeBorder
+                                    ? context.accentBorder
                                     : AppColors.warningBorder,
                           ),
                           boxShadow: [
@@ -114,7 +115,7 @@ class _ConnectivityBannerOverlayState
                               size: 16,
                               color:
                                   _isOnline
-                                      ? AppColors.accentLime
+                                      ? context.accentText
                                       : AppColors.warningText,
                             ),
                             const SizedBox(width: 10),
@@ -126,7 +127,7 @@ class _ConnectivityBannerOverlayState
                                 style: AppTypography.caption.copyWith(
                                   color:
                                       _isOnline
-                                          ? AppColors.accentLime
+                                          ? context.accentText
                                           : AppColors.warningText,
                                 ),
                               ),

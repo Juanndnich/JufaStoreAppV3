@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -144,6 +144,7 @@ class _AddInvestorScreenState extends ConsumerState<AddInvestorScreen> {
       ),
       body: SafeArea(
         child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
           children: [
             SurfaceCard(
@@ -267,19 +268,15 @@ class _DateTile extends StatelessWidget {
         height: 44,
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: AppColors.bgInput,
+          color: context.surfaceInput,
           borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: AppColors.borderSubtle),
+          border: Border.all(color: context.subtleBorder),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(value, style: AppTypography.bodyMedium),
-            const Icon(
-              LucideIcons.calendar,
-              size: 16,
-              color: AppColors.accentLime,
-            ),
+            Icon(LucideIcons.calendar, size: 16, color: context.accentText),
           ],
         ),
       ),

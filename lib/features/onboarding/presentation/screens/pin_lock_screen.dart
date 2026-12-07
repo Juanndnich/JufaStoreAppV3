@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/auth_repository.dart';
 import '../controllers/onboarding_controller.dart';
@@ -125,7 +126,7 @@ class _PinLockScreenState extends ConsumerState<PinLockScreen> {
                   height: 72,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.limeBorder, width: 1.2),
+                    border: Border.all(color: context.accentBorder, width: 1.2),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Image.asset(

@@ -7,6 +7,8 @@ mixin _$SalesDaoMixin on DatabaseAccessor<AppDatabase> {
   $SalesTransactionsTable get salesTransactions =>
       attachedDatabase.salesTransactions;
   $WebOrdersTable get webOrders => attachedDatabase.webOrders;
+  $SaleBatchAllocationsTable get saleBatchAllocations =>
+      attachedDatabase.saleBatchAllocations;
   SalesDaoManager get managers => SalesDaoManager(this);
 }
 
@@ -20,4 +22,9 @@ class SalesDaoManager {
       );
   $$WebOrdersTableTableManager get webOrders =>
       $$WebOrdersTableTableManager(_db.attachedDatabase, _db.webOrders);
+  $$SaleBatchAllocationsTableTableManager get saleBatchAllocations =>
+      $$SaleBatchAllocationsTableTableManager(
+        _db.attachedDatabase,
+        _db.saleBatchAllocations,
+      );
 }

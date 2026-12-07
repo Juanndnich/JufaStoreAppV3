@@ -41,6 +41,11 @@ class StockDao extends DatabaseAccessor<AppDatabase> with _$StockDaoMixin {
       ..where((t) => t.id.equals(id))).watchSingleOrNull();
   }
 
+  Future<StockBatche?> getBatchById(int id) {
+    return (select(stockBatches)
+      ..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
   Future<List<StockBatche>> getAllBatches() => select(stockBatches).get();
 
   Future<int> insertBatch(StockBatchesCompanion entry) {

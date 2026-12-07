@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/services/preferences_service.dart';
 import '../../../../core/services/secure_storage_service.dart';
-import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/dark_alert_dialog.dart';
 import '../../../../core/widgets/micro_badge.dart';
@@ -150,7 +150,7 @@ class _WebConnectionScreenState extends ConsumerState<WebConnectionScreen> {
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
           children: [
             SurfaceCard(
-              borderColor: webEnabled ? AppColors.limeBorder : null,
+              borderColor: webEnabled ? context.accentBorder : null,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -160,7 +160,7 @@ class _WebConnectionScreenState extends ConsumerState<WebConnectionScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.bgInput,
+                      color: context.surfaceInput,
                       borderRadius: BorderRadius.circular(11),
                     ),
                     child: Row(
@@ -261,7 +261,7 @@ class _WebConnectionScreenState extends ConsumerState<WebConnectionScreen> {
                         child: Text(
                           'Tes Koneksi →',
                           style: AppTypography.caption.copyWith(
-                            color: AppColors.accentLime,
+                            color: context.accentText,
                           ),
                         ),
                       ),
@@ -337,7 +337,7 @@ class _OptSwitch extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -70,7 +71,7 @@ class SalesTrendChartCard extends StatelessWidget {
                       Text(
                         '$subtitleLabel  |  ${CurrencyFormatter.rupiah(totalAmount)}',
                         style: AppTypography.caption.copyWith(
-                          color: AppColors.accentLime,
+                          color: context.accentText,
                         ),
                       ),
                     ],
@@ -86,15 +87,15 @@ class SalesTrendChartCard extends StatelessWidget {
                   width: 38,
                   height: 38,
                   decoration: BoxDecoration(
-                    color: AppColors.bgInput,
+                    color: context.surfaceInput,
                     borderRadius: BorderRadius.circular(11),
-                    border: Border.all(color: AppColors.limeBorder),
+                    border: Border.all(color: context.accentBorder),
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(
+                  child: Icon(
                     LucideIcons.calendar,
                     size: 16,
-                    color: AppColors.accentLime,
+                    color: context.accentText,
                   ),
                 ),
               ),
@@ -146,7 +147,7 @@ class SalesTrendChartCard extends StatelessWidget {
                                 style: AppTypography.micro.copyWith(
                                   color:
                                       isPeak
-                                          ? AppColors.accentLime
+                                          ? context.accentText
                                           : AppColors.textMuted,
                                   fontWeight:
                                       isPeak
@@ -176,8 +177,18 @@ class SalesTrendChartCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             color:
                                 isPeak
-                                    ? AppColors.accentLime
-                                    : AppColors.borderSubtle,
+                                    ? (context.isGradientTheme
+                                        ? null
+                                        : context.accent)
+                                    : context.subtleBorder,
+                            gradient:
+                                isPeak && context.isGradientTheme
+                                    ? LinearGradient(
+                                      begin: Alignment.bottomCenter,
+                                      end: Alignment.topCenter,
+                                      colors: [context.accent2, context.accent],
+                                    )
+                                    : null,
                           ),
                         ],
                       );

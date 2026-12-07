@@ -28,20 +28,32 @@ Future<void> main() async {
     ],
   );
 
+  const allowedNotifRoutes = {
+    AppRoutes.appUpdate,
+    AppRoutes.stock,
+    AppRoutes.investors,
+    AppRoutes.notifications,
+    AppRoutes.webOrders,
+  };
+
   final notifService = LocalNotificationService.instance;
   try {
     await notifService.initialize(
       onTap: (payload) {
-        if (payload == AppRoutes.appUpdate) {
+        if (payload != null && allowedNotifRoutes.contains(payload)) {
           final isLocked = container.read(sessionLockedProvider);
           if (prefsService.isPinLockEnabled && isLocked) {
             container.read(pendingRouteAfterUnlockProvider.notifier).state =
-                AppRoutes.appUpdate;
+                payload;
             return;
           }
           final ctx = rootNavigatorKey.currentContext;
           if (ctx != null) {
-            GoRouter.of(ctx).push(AppRoutes.appUpdate);
+            if (payload == AppRoutes.stock) {
+              GoRouter.of(ctx).go(payload);
+            } else {
+              GoRouter.of(ctx).push(payload);
+            }
           }
         }
       },

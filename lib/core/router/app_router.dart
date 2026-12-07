@@ -14,6 +14,7 @@ import '../../features/onboarding/presentation/screens/pin_lock_screen.dart';
 import '../../features/onboarding/presentation/screens/setup_profile_pin_screen.dart';
 import '../../features/onboarding/presentation/screens/splash_screen.dart';
 import '../../features/onboarding/presentation/screens/welcome_landing_screen.dart';
+import '../../features/premium_catalog/presentation/screens/premium_catalog_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/sales/presentation/screens/record_sale_screen.dart';
 import '../../features/sales/presentation/screens/sale_detail_screen.dart';
@@ -121,11 +122,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
             bottomNavigationBar: AppBottomNav(
               currentIndex: navigationShell.currentIndex,
-              onTap:
-                  (idx) => navigationShell.goBranch(
-                    idx,
-                    initialLocation: idx == navigationShell.currentIndex,
-                  ),
+              onTap: (idx) {
+                FocusManager.instance.primaryFocus?.unfocus();
+                navigationShell.goBranch(
+                  idx,
+                  initialLocation: idx == navigationShell.currentIndex,
+                );
+              },
             ),
           );
         },
@@ -298,6 +301,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: const NotificationsScreen(),
             ),
       ),
+      GoRoute(
+        path: AppRoutes.premiumCatalog,
+        pageBuilder:
+            (context, state) => AppMotion.buildTransitionPage(
+              key: state.pageKey,
+              child: const PremiumCatalogScreen(),
+            ),
+      ),
     ],
   );
 });
@@ -315,8 +326,8 @@ class _AnimatedShellBody extends StatefulWidget {
 class _AnimatedShellBodyState extends State<_AnimatedShellBody>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late Animation<double> _fade;
-  late Animation<double> _scale;
+  late final CurvedAnimation _curved;
+  late final Animation<double> _fade;
   late Animation<Offset> _slide;
   double _direction = 1.0;
 
@@ -328,20 +339,15 @@ class _AnimatedShellBodyState extends State<_AnimatedShellBody>
       duration: AppMotion.tabTransition,
       value: 1.0,
     );
-    _configureAnimations();
-  }
-
-  void _configureAnimations() {
-    final curved = CurvedAnimation(
+    _curved = CurvedAnimation(
       parent: _controller,
-      curve: AppMotion.smoothCurve,
+      curve: AppMotion.defaultCurve,
     );
-    _fade = Tween<double>(begin: 0.35, end: 1.0).animate(curved);
-    _scale = Tween<double>(begin: 0.985, end: 1.0).animate(curved);
+    _fade = Tween<double>(begin: 0.72, end: 1.0).animate(_curved);
     _slide = Tween<Offset>(
-      begin: Offset(0.045 * _direction, 0),
+      begin: Offset(0.022 * _direction, 0),
       end: Offset.zero,
-    ).animate(curved);
+    ).animate(_curved);
   }
 
   @override
@@ -349,24 +355,27 @@ class _AnimatedShellBodyState extends State<_AnimatedShellBody>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentIndex != widget.currentIndex) {
       _direction = widget.currentIndex > oldWidget.currentIndex ? 1.0 : -1.0;
-      _configureAnimations();
+      _slide = Tween<Offset>(
+        begin: Offset(0.022 * _direction, 0),
+        end: Offset.zero,
+      ).animate(_curved);
       _controller.forward(from: 0.0);
     }
   }
 
   @override
   void dispose() {
+    _curved.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fade,
-      child: SlideTransition(
-        position: _slide,
-        child: ScaleTransition(scale: _scale, child: widget.child),
+    return RepaintBoundary(
+      child: FadeTransition(
+        opacity: _fade,
+        child: SlideTransition(position: _slide, child: widget.child),
       ),
     );
   }

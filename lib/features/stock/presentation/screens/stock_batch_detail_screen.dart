@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -31,10 +32,10 @@ class StockBatchDetailScreen extends ConsumerWidget {
         context: context,
         builder: (ctx) {
           return AlertDialog(
-            backgroundColor: AppColors.bgCard,
+            backgroundColor: ctx.surfaceCard,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: AppColors.borderSubtle),
+              side: BorderSide(color: ctx.subtleBorder),
             ),
             title: const Text(
               'Pakai Robux Pribadi',
@@ -72,9 +73,9 @@ class StockBatchDetailScreen extends ConsumerWidget {
               ),
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text(
+                child: Text(
                   'Potong Stock',
-                  style: TextStyle(color: AppColors.accentLime),
+                  style: TextStyle(color: ctx.accentText),
                 ),
               ),
             ],
@@ -158,7 +159,7 @@ class StockBatchDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             children: [
               SurfaceCard(
-                borderColor: AppColors.limeBorder,
+                borderColor: context.accentBorder,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -200,7 +201,7 @@ class StockBatchDetailScreen extends ConsumerWidget {
                         Text(
                           '${CurrencyFormatter.number(batch.remainingRobux)} / ${CurrencyFormatter.robux(batch.initialRobux)}',
                           style: AppTypography.bodyMedium.copyWith(
-                            color: AppColors.accentLime,
+                            color: context.accentText,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -212,8 +213,8 @@ class StockBatchDetailScreen extends ConsumerWidget {
                       child: LinearProgressIndicator(
                         value: progress,
                         minHeight: 8,
-                        backgroundColor: AppColors.bgInput,
-                        color: AppColors.accentLime,
+                        backgroundColor: context.surfaceInput,
+                        color: context.accent,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -244,7 +245,7 @@ class StockBatchDetailScreen extends ConsumerWidget {
                             ),
                             valueColor:
                                 profit >= 0
-                                    ? AppColors.accentLime
+                                    ? context.accentText
                                     : AppColors.dangerText,
                           ),
                         ),
@@ -289,7 +290,7 @@ class StockBatchDetailScreen extends ConsumerWidget {
                       _DetailRow(
                         label: 'Dana Pinjaman',
                         value: CurrencyFormatter.rupiah(batch.loanAmount),
-                        valueColor: AppColors.accentLime,
+                        valueColor: context.accentText,
                       ),
                       if (batch.loanDate != null)
                         _DetailRow(
@@ -303,7 +304,7 @@ class StockBatchDetailScreen extends ConsumerWidget {
                               '${DateFormatter.shortDate(batch.dueDate!)} (${DateFormatter.relativeDue(batch.dueDate!)})',
                           valueColor:
                               batch.isLoanPaid
-                                  ? AppColors.accentLime
+                                  ? context.accentText
                                   : AppColors.warningText,
                         ),
                     ],
@@ -349,9 +350,9 @@ class StockBatchDetailScreen extends ConsumerWidget {
                       height: 44,
                       child: OutlinedButton(
                         style: OutlinedButton.styleFrom(
-                          backgroundColor: AppColors.bgCard,
-                          foregroundColor: AppColors.textPrimary,
-                          side: const BorderSide(color: AppColors.borderSubtle),
+                          backgroundColor: context.surfaceCard,
+                          foregroundColor: context.textPrimary,
+                          side: BorderSide(color: context.subtleBorder),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
@@ -369,7 +370,7 @@ class StockBatchDetailScreen extends ConsumerWidget {
                               ? 'Pakai Pribadi'
                               : 'Kembali',
                           style: AppTypography.label.copyWith(
-                            color: AppColors.textPrimary,
+                            color: context.textPrimary,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -425,22 +426,18 @@ class StockBatchDetailScreen extends ConsumerWidget {
 }
 
 class _StatBox extends StatelessWidget {
-  const _StatBox({
-    required this.label,
-    required this.value,
-    this.valueColor = AppColors.textPrimary,
-  });
+  const _StatBox({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;
-  final Color valueColor;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(11),
       ),
       child: Column(
@@ -451,7 +448,7 @@ class _StatBox extends StatelessWidget {
           Text(
             value,
             style: AppTypography.label.copyWith(
-              color: valueColor,
+              color: valueColor ?? context.textPrimary,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -462,15 +459,11 @@ class _StatBox extends StatelessWidget {
 }
 
 class _DetailRow extends StatelessWidget {
-  const _DetailRow({
-    required this.label,
-    required this.value,
-    this.valueColor = AppColors.textPrimary,
-  });
+  const _DetailRow({required this.label, required this.value, this.valueColor});
 
   final String label;
   final String value;
-  final Color valueColor;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -478,7 +471,7 @@ class _DetailRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -491,7 +484,7 @@ class _DetailRow extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: AppTypography.label.copyWith(
-                color: valueColor,
+                color: valueColor ?? context.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),

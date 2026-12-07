@@ -1,10 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../../../core/database/app_database.dart';
 import '../../../../core/services/preferences_service.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -20,6 +23,31 @@ class SaleDetailScreen extends ConsumerWidget {
   const SaleDetailScreen({super.key, required this.saleId});
 
   final int saleId;
+
+  String _buildReceiptText(String store, SalesTransaction sale, SaleType type) {
+    final receipt =
+        StringBuffer()
+          ..writeln('*STRUK TRANSAKSI — $store*')
+          ..writeln('------------------------')
+          ..writeln('Produk : ${sale.productName}')
+          ..writeln('Kategori : ${type.label}');
+    if (sale.robloxUsername != null) {
+      receipt.writeln('Akun Roblox : ${sale.robloxUsername}');
+    }
+    if (sale.robuxAmount != null) {
+      receipt.writeln(
+        'Jumlah : ${CurrencyFormatter.robux(sale.robuxAmount!)}',
+      );
+    }
+    receipt
+      ..writeln(
+        'Total Bayar : ${CurrencyFormatter.rupiah(sale.totalPrice)}',
+      )
+      ..writeln('Tanggal : ${DateFormatter.dateTime(sale.saleDate)}')
+      ..writeln('------------------------')
+      ..writeln('Terima kasih telah berbelanja di $store!');
+    return receipt.toString();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,7 +75,7 @@ class SaleDetailScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             children: [
               SurfaceCard(
-                borderColor: AppColors.limeBorder,
+                borderColor: context.accentBorder,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -67,7 +95,7 @@ class SaleDetailScreen extends ConsumerWidget {
                     Text(
                       CurrencyFormatter.rupiah(sale.totalPrice),
                       style: AppTypography.display.copyWith(
-                        color: AppColors.accentLime,
+                        color: context.accentText,
                       ),
                     ),
                   ],
@@ -96,9 +124,12 @@ class SaleDetailScreen extends ConsumerWidget {
                       ),
                     if (sale.durationLabel != null)
                       _RowItem(label: 'Durasi', value: sale.durationLabel!),
-                    if (type == SaleType.robux) ...[
+                    if (type == SaleType.robux || sale.costAmount > 0) ...[
                       _RowItem(
-                        label: 'Modal (FIFO)',
+                        label:
+                            type == SaleType.robux
+                                ? 'Modal (FIFO)'
+                                : 'Modal Supplier',
                         value: CurrencyFormatter.rupiah(sale.costAmount),
                       ),
                       _RowItem(
@@ -109,7 +140,7 @@ class SaleDetailScreen extends ConsumerWidget {
                         ),
                         valueColor:
                             sale.profitAmount >= 0
-                                ? AppColors.accentLime
+                                ? context.accentText
                                 : AppColors.dangerText,
                       ),
                     ],
@@ -129,34 +160,49 @@ class SaleDetailScreen extends ConsumerWidget {
                 height: 46,
                 onPressed: () async {
                   final store = ref.read(preferencesServiceProvider).storeName;
-                  final receipt =
-                      StringBuffer()
-                        ..writeln('*STRUK TRANSAKSI — $store*')
-                        ..writeln('------------------------')
-                        ..writeln('Produk : ${sale.productName}')
-                        ..writeln('Kategori : ${type.label}');
-                  if (sale.robloxUsername != null) {
-                    receipt.writeln('Akun Roblox : ${sale.robloxUsername}');
-                  }
-                  if (sale.robuxAmount != null) {
-                    receipt.writeln(
-                      'Jumlah : ${CurrencyFormatter.robux(sale.robuxAmount!)}',
-                    );
-                  }
-                  receipt
-                    ..writeln(
-                      'Total Bayar : ${CurrencyFormatter.rupiah(sale.totalPrice)}',
-                    )
-                    ..writeln(
-                      'Tanggal : ${DateFormatter.dateTime(sale.saleDate)}',
-                    )
-                    ..writeln('------------------------')
-                    ..writeln('Terima kasih telah berbelanja di $store!');
-
-                  await SharePlus.instance.share(
-                    ShareParams(text: receipt.toString()),
-                  );
+                  final receipt = _buildReceiptText(store, sale, type);
+                  await SharePlus.instance.share(ShareParams(text: receipt));
                 },
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 44,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: context.accentBg,
+                    foregroundColor: context.accentText,
+                    side: BorderSide(color: context.accentBorder),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: Icon(
+                    LucideIcons.copy,
+                    size: 15,
+                    color: context.accentText,
+                  ),
+                  label: Text(
+                    'Salin Struk (1-Klik)',
+                    style: AppTypography.label.copyWith(
+                      color: context.accentText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () async {
+                    final store =
+                        ref.read(preferencesServiceProvider).storeName;
+                    final receipt = _buildReceiptText(store, sale, type);
+                    await Clipboard.setData(ClipboardData(text: receipt));
+                    if (!context.mounted) return;
+                    await DarkAlertDialog.showMessage(
+                      context,
+                      title: 'Struk Disalin!',
+                      message:
+                          'Teks struk siap ditempel ke chat WhatsApp pelanggan.',
+                      tone: AlertTone.success,
+                    );
+                  },
+                ),
               ),
               const SizedBox(height: 10),
               SizedBox(
@@ -176,13 +222,25 @@ class SaleDetailScreen extends ConsumerWidget {
                       title: 'Hapus Riwayat Transaksi?',
                       message:
                           type == SaleType.robux
-                              ? 'Transaksi ${sale.productName} akan dihapus dari riwayat. Catatan: stock Robux yang sudah terpotong tidak otomatis dikembalikan.'
+                              ? 'Transaksi ${sale.productName} akan dihapus dan stock Robux yang terpotong akan dikembalikan otomatis ke batch sumber.'
                               : 'Transaksi ${sale.productName} akan dihapus dari riwayat penjualan.',
                       tone: AlertTone.danger,
                       confirmLabel: 'Ya, Hapus',
                     );
                     if (!ok || !context.mounted) return;
-                    await ref.read(salesRepositoryProvider).deleteSale(sale.id);
+                    final restored = await ref
+                        .read(salesRepositoryProvider)
+                        .deleteSale(sale.id);
+                    if (!context.mounted) return;
+                    if (restored > 0) {
+                      await DarkAlertDialog.showMessage(
+                        context,
+                        title: 'Transaksi Dihapus & Stock Pulih',
+                        message:
+                            '${CurrencyFormatter.robux(restored)} telah dikembalikan ke batch stock aktif.',
+                        tone: AlertTone.success,
+                      );
+                    }
                     if (context.mounted) context.pop();
                   },
                   child: Text(
@@ -206,12 +264,12 @@ class _RowItem extends StatelessWidget {
   const _RowItem({
     required this.label,
     required this.value,
-    this.valueColor = AppColors.textPrimary,
+    this.valueColor,
   });
 
   final String label;
   final String value;
-  final Color valueColor;
+  final Color? valueColor;
 
   @override
   Widget build(BuildContext context) {
@@ -219,7 +277,7 @@ class _RowItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.bgInput,
+        color: context.surfaceInput,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -232,7 +290,7 @@ class _RowItem extends StatelessWidget {
               value,
               textAlign: TextAlign.end,
               style: AppTypography.label.copyWith(
-                color: valueColor,
+                color: valueColor ?? context.textPrimary,
                 fontWeight: FontWeight.w600,
               ),
             ),

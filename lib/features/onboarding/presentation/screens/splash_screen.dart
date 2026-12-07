@@ -1,11 +1,11 @@
-import 'package:flutter_animate/flutter_animate.dart';
+import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/services/local_notification_service.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_motion.dart';
+import '../../../../core/theme/app_theme_ext.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../data/auth_repository.dart';
 import '../controllers/onboarding_controller.dart';
@@ -17,21 +17,82 @@ class SplashScreen extends ConsumerStatefulWidget {
   ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends ConsumerState<SplashScreen> {
-  bool _exiting = false;
+class _SplashScreenState extends ConsumerState<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _haloScale;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _logoFade;
+  late final Animation<double> _textFade;
+  late final Animation<Offset> _textSlide;
+  late final Animation<double> _progress;
+  late final Animation<double> _exitFade;
+
+  String _versionLabel = 'v1.2.0';
 
   @override
   void initState() {
     super.initState();
-    _navigateAfterSplash();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1350),
+    );
+
+    _haloScale = Tween<double>(begin: 0.7, end: 1.08).animate(
+      CurvedAnimation(
+        parent: _ctrl,
+        curve: const Interval(0.0, 0.72, curve: Curves.easeOutCubic),
+      ),
+    );
+    _logoScale = Tween<double>(begin: 0.78, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _ctrl,
+        curve: const Interval(0.05, 0.48, curve: Curves.easeOutBack),
+      ),
+    );
+    _logoFade = CurvedAnimation(
+      parent: _ctrl,
+      curve: const Interval(0.0, 0.35, curve: Curves.easeOut),
+    );
+    _textFade = CurvedAnimation(
+      parent: _ctrl,
+      curve: const Interval(0.22, 0.58, curve: Curves.easeOut),
+    );
+    _textSlide = Tween<Offset>(
+      begin: const Offset(0, 0.22),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _ctrl,
+        curve: const Interval(0.22, 0.58, curve: Curves.easeOutCubic),
+      ),
+    );
+    _progress = CurvedAnimation(
+      parent: _ctrl,
+      curve: const Interval(0.18, 0.82, curve: Curves.easeInOutCubic),
+    );
+    _exitFade = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(
+        parent: _ctrl,
+        curve: const Interval(0.84, 1.0, curve: Curves.easeInCubic),
+      ),
+    );
+
+    _loadVersion();
+    _runAndNavigate();
   }
 
-  Future<void> _navigateAfterSplash() async {
-    await Future<void>.delayed(const Duration(milliseconds: 1450));
-    if (!mounted) return;
+  Future<void> _loadVersion() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      if (mounted && info.version.isNotEmpty) {
+        setState(() => _versionLabel = 'v${info.version}');
+      }
+    } catch (_) {}
+  }
 
-    setState(() => _exiting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 280));
+  Future<void> _runAndNavigate() async {
+    await _ctrl.forward();
     if (!mounted) return;
 
     final auth = ref.read(authRepositoryProvider);
@@ -42,9 +103,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
     final launchPayload =
         LocalNotificationService.instance.consumePendingLaunchPayload();
-    if (launchPayload == AppRoutes.appUpdate) {
-      ref.read(pendingRouteAfterUnlockProvider.notifier).state =
-          AppRoutes.appUpdate;
+    if (launchPayload != null && launchPayload.startsWith('/')) {
+      ref.read(pendingRouteAfterUnlockProvider.notifier).state = launchPayload;
     }
 
     if (auth.isPinLockEnabled) {
@@ -64,160 +124,197 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   }
 
   @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final bg = Theme.of(context).scaffoldBackgroundColor;
+    final accent = context.accent;
+    final accent2 = context.isGradientTheme ? context.accent2 : accent;
+
     return Scaffold(
-      backgroundColor: AppColors.bgPrimary,
-      body: AnimatedOpacity(
-        opacity: _exiting ? 0.0 : 1.0,
-        duration: const Duration(milliseconds: 260),
-        curve: Curves.easeInCubic,
-        child: AnimatedScale(
-          scale: _exiting ? 1.06 : 1.0,
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeInCubic,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              // Subtle pulsing ambient glow behind mascot
-              Container(
-                    width: 240,
-                    height: 240,
+      backgroundColor: bg,
+      body: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (context, _) {
+          return Opacity(
+            opacity: _exitFade.value,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                // Ambient radial glow behind emblem
+                Transform.scale(
+                  scale: _haloScale.value,
+                  child: Container(
+                    width: 260,
+                    height: 260,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: RadialGradient(
                         colors: [
-                          AppColors.accentGlow.withValues(alpha: 0.22),
-                          AppColors.accentGlow.withValues(alpha: 0.0),
+                          accent.withValues(alpha: 0.22),
+                          accent2.withValues(alpha: 0.06),
+                          accent.withValues(alpha: 0.0),
                         ],
                       ),
                     ),
-                  )
-                  .animate()
-                  .fadeIn(duration: const Duration(milliseconds: 700))
-                  .scale(
-                    begin: const Offset(0.65, 0.65),
-                    end: const Offset(1.12, 1.12),
-                    duration: const Duration(milliseconds: 1200),
-                    curve: AppMotion.smoothCurve,
                   ),
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                          width: 116,
-                          height: 116,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(30),
-                            border: Border.all(
-                              color: AppColors.limeBorder,
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.accentGlow.withValues(
-                                  alpha: 0.28,
+                ),
+                // Subtle rotating orbital arc ring
+                Transform.rotate(
+                  angle: _ctrl.value * math.pi * 0.85,
+                  child: Opacity(
+                    opacity: _logoFade.value * 0.55,
+                    child: Container(
+                      width: 150,
+                      height: 150,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: context.accentBorder,
+                          width: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Outer halo frame + mascot icon
+                      FadeTransition(
+                        opacity: _logoFade,
+                        child: Transform.scale(
+                          scale: _logoScale.value,
+                          child: Container(
+                            width: 126,
+                            height: 126,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: context.accentBg,
+                              borderRadius: BorderRadius.circular(34),
+                              border: Border.all(
+                                color: context.accentBorder,
+                                width: 1.4,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: accent.withValues(alpha: 0.24),
+                                  blurRadius: 34,
+                                  spreadRadius: 2,
                                 ),
-                                blurRadius: 40,
-                                spreadRadius: 4,
+                              ],
+                            ),
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: accent.withValues(alpha: 0.65),
+                                  width: 1.6,
+                                ),
                               ),
-                            ],
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: Image.asset(
-                            'assets/icons/jufa_store_icon.png',
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                        .animate()
-                        .fadeIn(
-                          duration: const Duration(milliseconds: 620),
-                          curve: AppMotion.smoothCurve,
-                        )
-                        .scale(
-                          begin: const Offset(0.72, 0.72),
-                          end: const Offset(1.0, 1.0),
-                          duration: const Duration(milliseconds: 720),
-                          curve: AppMotion.bounceCurve,
-                        )
-                        .shimmer(
-                          delay: const Duration(milliseconds: 500),
-                          duration: const Duration(milliseconds: 750),
-                          color: AppColors.accentLime.withValues(alpha: 0.25),
-                        ),
-                    const SizedBox(height: 22),
-                    RichText(
-                          text: TextSpan(
-                            style: AppTypography.display.copyWith(fontSize: 30),
-                            children: const [
-                              TextSpan(
-                                text: 'Jufa ',
-                                style: TextStyle(color: AppColors.textPrimary),
+                              clipBehavior: Clip.antiAlias,
+                              child: Image.asset(
+                                'assets/icons/jufa_store_icon.png',
+                                fit: BoxFit.cover,
                               ),
-                              TextSpan(
-                                text: 'Store',
-                                style: TextStyle(color: AppColors.accentLime),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      // Wordmark & tagline
+                      FadeTransition(
+                        opacity: _textFade,
+                        child: SlideTransition(
+                          position: _textSlide,
+                          child: Column(
+                            children: [
+                              RichText(
+                                text: TextSpan(
+                                  style: AppTypography.display.copyWith(
+                                    fontSize: 30,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: 'Jufa ',
+                                      style: TextStyle(
+                                        color: context.textPrimary,
+                                      ),
+                                    ),
+                                    TextSpan(
+                                      text: 'Store',
+                                      style: TextStyle(
+                                        color: context.accentText,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ],
-                          ),
-                        )
-                        .animate(delay: const Duration(milliseconds: 220))
-                        .fadeIn(duration: const Duration(milliseconds: 480))
-                        .slideY(
-                          begin: 0.25,
-                          end: 0,
-                          curve: AppMotion.smoothCurve,
-                        ),
-                    const SizedBox(height: 6),
-                    Text(
-                          'POS Robux & Aplikasi Premium',
-                          style: AppTypography.label.copyWith(
-                            color: AppColors.textSecondary,
-                          ),
-                        )
-                        .animate(delay: const Duration(milliseconds: 360))
-                        .fadeIn(duration: const Duration(milliseconds: 450))
-                        .slideY(
-                          begin: 0.2,
-                          end: 0,
-                          curve: AppMotion.smoothCurve,
-                        ),
-                    const SizedBox(height: 26),
-                    // Smooth animated progress pill
-                    Container(
-                          width: 120,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: AppColors.bgCard,
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          alignment: Alignment.centerLeft,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween<double>(begin: 0.0, end: 1.0),
-                            duration: const Duration(milliseconds: 1150),
-                            curve: AppMotion.smoothCurve,
-                            builder: (context, value, _) {
-                              return FractionallySizedBox(
-                                widthFactor: value,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: AppColors.accentLime,
-                                    borderRadius: BorderRadius.circular(999),
+                              const SizedBox(height: 6),
+                              Text(
+                                'POS Robux & Reseller App Premium',
+                                style: AppTypography.label.copyWith(
+                                  color: context.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 22),
+                              // Smooth progress bar
+                              Container(
+                                width: 144,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: context.surfaceCard,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                alignment: Alignment.centerLeft,
+                                child: FractionallySizedBox(
+                                  widthFactor: _progress.value.clamp(0.0, 1.0),
+                                  child: Container(
+                                    decoration: context.accentFillDecoration(
+                                      borderRadius: 999,
+                                    ),
                                   ),
                                 ),
-                              );
-                            },
+                              ),
+                              const SizedBox(height: 16),
+                              // Version pill
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: context.accentBg,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: context.accentBorder,
+                                  ),
+                                ),
+                                child: Text(
+                                  _versionLabel,
+                                  style: AppTypography.micro.copyWith(
+                                    color: context.accentText,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        )
-                        .animate(delay: const Duration(milliseconds: 280))
-                        .fadeIn(duration: const Duration(milliseconds: 350)),
-                  ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
