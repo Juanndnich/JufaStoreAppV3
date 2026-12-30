@@ -1,0 +1,142 @@
+name: Jufa Store Android
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Terbitkan APK ke GitHub Releases setelah verifikasi
+        type: boolean
+        default: false
+      release_notes:
+        description: Catatan pembaruan untuk pengguna
+        type: string
+        required: false
+  pull_request:
+    paths: ['android/**', 'rust/**', 'tools/**', '.github/workflows/release_apk.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jufa-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate release version
+        id: version
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          tag="v$(awk '/^ +versionName = / {gsub(/"/,"",$3);print $3}' android/app/build.gradle.kts)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            test "$GITHUB_REF" = "refs/tags/$tag"
+          elif [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.11.1'
+      - name: Rust and Android tools
+        run: |
+          rustup toolchain install 1.91.1 --profile minimal --component rustfmt
+          echo 'RUSTUP_TOOLCHAIN=1.91.1' >> "$GITHUB_ENV"
+          sdkmanager "ndk;27.2.12479018" "platforms;android-36" "build-tools;35.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Unit tests and persistence
+        working-directory: rust
+        run: |
+          cargo fmt --all --check
+          cargo test --workspace --locked
+      - run: bash tools/build-android.sh
+      - name: Build and lint release
+        working-directory: android
+        run: gradle --no-daemon :app:lintRelease :app:assembleRelease
+      - name: Sign with existing Android key
+        if: github.event_name != 'pull_request' && github.repository == 'Juanndnich/JufaStoreAppV3'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?}" "${KEYSTORE_PASSWORD:?}" "${KEY_ALIAS:?}" "${KEY_PASSWORD:?}"
+          umask 077
+          store="$(mktemp)"
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$store"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -P 16 -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$store" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "jufa-store-$TAG.apk" "$RUNNER_TEMP/aligned.apk"
+      - name: Verify certificate, package, version and native libraries
+        if: github.event_name != 'pull_request' && github.repository == 'Juanndnich/JufaStoreAppV3'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: bash tools/verify-release.sh "jufa-store-$TAG.apk" "$TAG"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name != 'pull_request' && github.repository == 'Juanndnich/JufaStoreAppV3'
+        with:
+          name: jufa-store-${{ steps.version.outputs.tag }}
+          path: |
+            jufa-store-v*.apk
+            jufa-store-v*.apk.sha256
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.repository == 'Juanndnich/JufaStoreAppV3' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: jufa-store-${{ needs.build.outputs.tag }}
+      - name: Publish verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          apk="jufa-store-$TAG.apk"
+          sha256sum -c "$apk.sha256"
+          last="$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)"
+          [[ "$last" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf '%s\n' "$last" "$TAG" | sort -V -C -u
+          gh release download "$last" -p "jufa-store-$last.apk" -O "$RUNNER_TEMP/previous.apk"
+          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)"
+          code() {
+            "$aapt" dump badging "$1" | sed -n "1s/.*versionCode='\\([0-9]*\\)'.*/\\1/p"
+          }
+          test "$(code "$apk")" -gt "$(code "$RUNNER_TEMP/previous.apk")"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tags="$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG" --jq '.[].ref')"
+            if grep -Fxq "refs/tags/$TAG" <<<"$tags"; then
+              echo "::error::Tag already exists. Use the workflow for that tag."
+              exit 1
+            fi
+          fi
+          if [[ -z "$NOTES" && "$TAG" == v2.0.0 ]]; then
+            NOTES="Ekspor cadangan JSON sebelum memperbarui dari v1.3.1. Jangan hapus aplikasi. Perlu Android 8 atau lebih baru. Versi ini menghadirkan mesin Rust, dashboard baru, pencatatan selisih, riwayat terpadu, dan cadangan terenkripsi."
+          fi
+          printf '%s\n' "${NOTES:-Pembaruan Jufa Store $TAG}" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" "$apk" "$apk.sha256" --title "Jufa Store $TAG" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest

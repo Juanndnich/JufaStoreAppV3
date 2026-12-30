@@ -1,0 +1,16 @@
+[package]
+name = "jufa_bindings"
+version = "2.0.0"
+edition = "2021"
+[lib]
+crate-type = ["cdylib","rlib"]
+[[bin]]
+name = "generate"
+path = "src/generate.rs"
+required-features = ["cli"]
+[features]
+cli = ["uniffi/cli"]
+[dependencies]
+uniffi.workspace=true
+thiserror="2"
+jufa_application={path="../application"}
