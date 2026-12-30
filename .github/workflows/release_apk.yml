@@ -50,15 +50,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Android SDK and NDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0 ndk;27.2.12479018'
+          log-accepted-android-sdk-licenses: false
+      - name: Verify Android tools
+        run: |
+          set -euo pipefail
+          command -v sdkmanager
+          test -s "$ANDROID_HOME/platforms/android-36/android.jar"
+          for tool in aapt zipalign apksigner; do
+            test -x "$ANDROID_HOME/build-tools/35.0.0/$tool"
+          done
+          ndk="$ANDROID_HOME/ndk/27.2.12479018"
+          test -x "$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
+          echo "ANDROID_NDK_HOME=$ndk" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.11.1'
-      - name: Rust and Android tools
+      - name: Set up Rust
         run: |
           rustup toolchain install 1.91.1 --profile minimal --component rustfmt
           echo 'RUSTUP_TOOLCHAIN=1.91.1' >> "$GITHUB_ENV"
-          sdkmanager "ndk;27.2.12479018" "platforms;android-36" "build-tools;35.0.0"
-          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - name: Unit tests and persistence
         working-directory: rust
         run: |
@@ -106,6 +120,15 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android Build Tools for version comparison
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
       - uses: actions/download-artifact@v8
         with:
           name: jufa-store-${{ needs.build.outputs.tag }}
@@ -123,7 +146,8 @@ jobs:
           [[ "$last" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           printf '%s\n' "$last" "$TAG" | sort -V -C -u
           gh release download "$last" -p "jufa-store-$last.apk" -O "$RUNNER_TEMP/previous.apk"
-          aapt="$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)"
+          aapt="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          test -x "$aapt"
           code() {
             "$aapt" dump badging "$1" | sed -n "1s/.*versionCode='\\([0-9]*\\)'.*/\\1/p"
           }
