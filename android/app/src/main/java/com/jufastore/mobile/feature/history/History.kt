@@ -23,7 +23,10 @@ import org.json.JSONObject
 val categories =
     linkedMapOf(
         "" to "Semua aktivitas",
-        "sale" to "Penjualan Robux",
+        "sale" to "Semua penjualan",
+        "regular" to "Penjualan Robux",
+        "visend" to "Visend",
+        "gig" to "Gift in Game",
         "difference" to "Penjualan dengan selisih",
         "stock" to "Stok masuk",
         "use" to "Pemakaian pribadi",
@@ -72,7 +75,11 @@ fun EntryRow(vm: Store, e: JSONObject) {
         vm.go("Detail transaksi")
     }) {
         PairLine(
-            categories[type] ?: "Saldo awal",
+            when (type) {
+                "sale" -> categories[e.optString("channel")] ?: "Penjualan Robux"
+                "reverse" -> "Koreksi " + categories[e.optString("channel")].orEmpty()
+                else -> categories[type] ?: "Saldo awal"
+            },
             when (type) {
                 "sale",
                 "reverse",
@@ -100,7 +107,7 @@ fun ExportCsv(vm: Store, query: HistoryQuery = vm.historyQuery) {
             requested = null
             if (uri != null && selected != null && vm.unlocked)
                 vm.work {
-                    val data = StringBuilder("Bukti,Tanggal,Jenis,Mutasi Robux,Uang,Modal\r\n")
+                    val data = StringBuilder("Bukti,Tanggal,Jenis,Mutasi Robux,Uang,Modal,Saluran\r\n")
                     var count = 0
                     do {
                         val part = vm.entries(selected, count)
@@ -115,6 +122,8 @@ fun ExportCsv(vm: Store, query: HistoryQuery = vm.historyQuery) {
                                         r.n("qty"),
                                         r.n("cash"),
                                         r.n("cost"),
+                                        if (r.optString("kind") in listOf("sale", "reverse"))
+                                            r.optString("channel") else "",
                                     )
                                     .joinToString(",")
                             )
@@ -141,7 +150,7 @@ fun ExportCsv(vm: Store, query: HistoryQuery = vm.historyQuery) {
 @Composable
 fun History(vm: Store) {
     var drop by remember { mutableStateOf(false) }
-    Field("Cari bukti, akun, atau catatan", vm.search) { vm.search = it }
+    Field("Cari bukti, game, item, akun atau catatan", vm.search) { vm.search = it }
     Box {
         val filters =
             if (vm.snapshot.n("legacy") == 1L) categories + ("legacy" to "Arsip Robux lama")
@@ -176,7 +185,7 @@ fun History(vm: Store) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            vm.error = e.message.orEmpty()
+            vm.error = e.userMessage()
         } finally {
             loading = false
         }
@@ -201,6 +210,13 @@ fun Detail(vm: Store) {
     Panel {
         PairLine("Mutasi stok", e.n("qty").rx())
         if (sale) {
+            PairLine("Jenis", categories[e.optString("channel")].orEmpty())
+            if (e.optString("channel") == "gig") {
+                PairLine("Game", e.optString("game"))
+                PairLine("Item", e.optString("item"))
+                PairLine("Penerima", e.optString("recipient"))
+            }
+            PairLine("Rate per Robux", "Rp " + e.n("rate").rateText())
             PairLine("Dipesan", e.n("ordered").rx())
             PairLine("Tagihan awal", e.n("expected").rp())
         }
@@ -231,6 +247,7 @@ fun Detail(vm: Store) {
         e.optString("day"),
         vm.profile.optString("store"),
         e.n("expected"),
+        e,
     )
     if (!cancel) Action("Koreksi transaksi", false) { cancel = true }
     else {
@@ -287,7 +304,7 @@ fun Report(vm: Store) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            vm.error = e.message.orEmpty()
+            vm.error = e.userMessage()
         }
     }
     if (!loaded) {
@@ -309,6 +326,31 @@ fun Report(vm: Store) {
         PairLine("Harga pokok", r.n("cost").rp())
         PairLine("Penjualan dan koreksi", r.n("count").toString())
     }
+    if (vm.page == "Laba per jenis") {
+        PairLine("Stok akhir periode", vm.snapshot.n("end").rx())
+        val channels = vm.snapshot.rows("channels")
+        if (channels.isEmpty()) Label("Belum ada penjualan pada periode ini.")
+        channels.forEach { channel ->
+            val key = channel.getString("channel")
+            val profit = channel.n("cash") - channel.n("cost")
+            Panel({
+                vm.filter = key
+                vm.search = ""
+                vm.go("Riwayat")
+            }) {
+                Title(categories[key] ?: "Penjualan Robux", 16)
+                PairLine("Penjualan / koreksi", "${channel.n("count")} / ${channel.n("reversals")}")
+                PairLine("Robux keluar bersih", channel.n("qty").rx())
+                PairLine("Omzet", channel.n("cash").rp())
+                PairLine("Modal FIFO", channel.n("cost").rp())
+                PairLine(if (profit < 0) "Rugi" else "Laba kotor",
+                    kotlin.math.abs(profit).rp(), if (profit < 0) danger else fg)
+            }
+        }
+        Action("Lihat stok bersama", false) { vm.go("Stok") }
+        return
+    }
+    Action("Laba per jenis", false) { vm.go("Laba per jenis") }
     Title("Omzet per periode", 16)
     Panel {
         val series = vm.snapshot.rows("weekly").associate { it.n("period").toInt() to it.n("cash") }

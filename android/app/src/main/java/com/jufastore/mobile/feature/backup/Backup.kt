@@ -59,8 +59,12 @@ private object Archive {
                         raw.copyOfRange(23, 35),
                     )
                     .doFinal(raw, 35, raw.size - 35)
-            return JSONObject(String(output, Charsets.UTF_8)).also {
-                require(it.optString("app") == "com.jufastore.app")
+            return try {
+                JSONObject(String(output, Charsets.UTF_8)).also {
+                    require(it.optString("app") == "com.jufastore.app")
+                }
+            } finally {
+                output.fill(0)
             }
         }
         return JSONObject(String(raw, Charsets.UTF_8)).also {
@@ -117,10 +121,17 @@ fun Backup(vm: Store, migration: Boolean = false) {
                     val source = vm.call(obj("kind" to "export"))
                     val secret = password
                     withContext(Dispatchers.IO) {
-                        val bytes = Archive.encrypt(source.toString().toByteArray(), secret)
+                        val plain = source.toString().toByteArray()
+                        val bytes = try {
+                            Archive.encrypt(plain, secret)
+                        } finally {
+                            plain.fill(0)
+                        }
+                        if (!vm.unlocked) return@withContext
                         checkNotNull(resolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
                         check(bytes.contentEquals(read(uri))) { "Verifikasi hasil ekspor gagal." }
                     }
+                    if (!vm.unlocked) return@work
                     status = "Cadangan terenkripsi tersimpan dan terverifikasi."
                     password = ""
                     repeat = ""
@@ -138,7 +149,7 @@ fun Backup(vm: Store, migration: Boolean = false) {
                                 error("Berkas rusak, terlalu besar, atau kata sandi salah.")
                             }
                         }
-                    inspect(raw)
+                    if (vm.unlocked) inspect(raw)
                 }
         }
     if (!migration) Hero("Data pada HP ini", vm.stock.rx(), "Penyimpanan lokal")

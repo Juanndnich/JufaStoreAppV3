@@ -25,6 +25,79 @@ fn balance(c: &Connection) -> (i64, i64) {
 fn profile() -> V {
     json!({"token":"p","kind":"profile","owner":"A","store":"T","rate":0,"threshold":0,"font":"Inter","theme":"Gelap","phone":"","bio":"","alerts":true})
 }
+
+#[test]
+fn channels_share_stock_and_replay_with_reversals() {
+    let mut c = db();
+    commit(&mut c, profile()).unwrap();
+    for (token, qty, cost) in [("a", 300, 30000), ("b", 60, 4200), ("c", 640, 54400)] {
+        commit(&mut c, buy(token, qty, cost)).unwrap();
+    }
+    let mut v = sale("v", 280, 300, 42000, 1000, 30000);
+    v["channel"] = json!("visend");
+    v["rate"] = json!(150000);
+    commit(&mut c, v).unwrap();
+    let mut g = sale("g", 90, 90, 8100, 700, 6750);
+    g["channel"] = json!("gig");
+    g["rate"] = json!(90000);
+    assert!(commit(&mut c, g.clone()).is_err());
+    assert_eq!(balance(&c), (700, 58600));
+    g["game"] = json!("Skybound");
+    g["item"] = json!("VIP Pass");
+    g["recipient"] = json!("Arunika");
+    let preview = ledger::quote(&c, &g).unwrap();
+    assert_eq!(preview["batches"][0]["qty"], 60);
+    assert_eq!(preview["batches"][1]["cost"], 2550);
+    assert_eq!(balance(&c), (700, 58600));
+    commit(&mut c, g).unwrap();
+    let req = json!({"day":"2026-12-29","from":"2026-12-01","to":"2026-12-31","filter":"gig","search":"arunika","offset":0});
+    let copy = backup::export(&c).unwrap();
+    let mut dest = db();
+    backup::load(&dest, &json!({"data":copy})).unwrap();
+    let snap = query::snapshot(&dest, &req).unwrap();
+    assert_eq!(snap["report"]["profit"], 13350);
+    assert_eq!(snap["report"]["cash"], 50100);
+    assert_eq!(snap["channels"].as_array().unwrap().len(), 2);
+    assert_eq!(balance(&dest), (610, 51850));
+    let history = query::history(&dest, &req).unwrap();
+    let row = &history["rows"][0];
+    assert_eq!(row["item"], "VIP Pass");
+    commit(&mut dest, json!({"kind":"reverse","sale":row["id"],"token":"r","day":"2026-12-30","stamp":4,"confirmed":true,"note":"Batal","label":"JS-6"})).unwrap();
+    assert_eq!(balance(&dest), (700, 58600));
+    let snap = query::snapshot(&dest, &req).unwrap();
+    let gig = snap["channels"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["channel"] == "gig")
+        .unwrap();
+    assert_eq!(gig["cost"], 0);
+    assert_eq!(gig["cash"], 0);
+    assert_eq!(snap["report"]["profit"], 12000);
+    let mut loss = sale("loss", 90, 100, 7000, 700, 7600);
+    loss["day"] = json!("2026-12-30");
+    loss["rate"] = json!(90000);
+    loss["channel"] = json!("gig");
+    loss["item"] = json!("Pass");
+    loss["game"] = json!("Game");
+    loss["recipient"] = json!("Kasir");
+    commit(&mut dest, loss).unwrap();
+    assert_eq!(
+        query::snapshot(&dest, &req).unwrap()["report"]["profit"],
+        11400
+    );
+    assert_eq!(balance(&dest), (600, 51000));
+}
+
+#[test]
+fn archive_excludes_private_legacy_settings() {
+    let raw = json!({"preferences":{"pin":"private-pin","apiKey":"private-key"},
+        "salesTransactions":[{"saleType":"robux","saleDate":"2026-12-01",
+          "robuxAmount":1,"paidAmount":120,"customerWhatsapp":"private-number"}]});
+    let filtered = backup::archive_rows(&raw).unwrap();
+    assert!(!filtered.to_string().contains("private"));
+    assert_eq!(filtered["salesTransactions"][0]["paidAmount"], 120);
+}
 #[test]
 fn fifo_idempotency_and_reversal() {
     let mut c = db();

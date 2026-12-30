@@ -7,6 +7,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -20,6 +22,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.*
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.input.*
@@ -130,7 +133,8 @@ fun Action(s: String, primary: Boolean = true, enabled: Boolean = true, click: (
             .background(Brush.linearGradient(listOf(c, shade)))
             .clickable(
                 interactionSource = interactions,
-                indication = LocalIndication.current,
+                indication = null,
+                role = Role.Button,
                 enabled = enabled,
                 onClick = click,
             )
@@ -299,24 +303,42 @@ fun Nav(vm: Store) {
             Icons.AutoMirrored.Filled.List,
             Icons.Default.DateRange,
         )
-    Row(Modifier.fillMaxWidth().background(card).padding(vertical = 8.dp)) {
+    Row(Modifier.fillMaxWidth().background(card).selectableGroup().padding(vertical = 6.dp)) {
         tabs.forEachIndexed { i, name ->
+            val active = vm.page == name
+            val source = remember { MutableInteractionSource() }
+            val down by source.collectIsPressedAsState()
+            val press = animateFloatAsState(
+                if (down) .9f else 1f, tween(if (down) 85 else 160), label = "Tekan tab"
+            )
+            val selected = animateFloatAsState(
+                if (active) 1f else 0f, tween(210), label = "Tab aktif"
+            )
             Column(
                 Modifier.weight(1f)
-                    .clickable(enabled = !vm.busy) { vm.go(name) }
+                    .selectable(
+                        selected = active,
+                        enabled = !vm.busy,
+                        role = Role.Tab,
+                        interactionSource = source,
+                        indication = null,
+                    ) { if (!active) vm.go(name) }
                     .padding(vertical = 5.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(
-                    Modifier.clip(CircleShape)
-                        .background(
-                            if (vm.page == name) fg.copy(alpha = .15f) else Color.Transparent
-                        )
-                        .padding(12.dp, 5.dp)
-                ) {
-                    Icon(icons[i], name, Modifier.size(20.dp), tint = fg)
-                }
-                Label(name, if (vm.page == name) fg else muted, 11)
+                Icon(
+                    icons[i], null,
+                    Modifier.size(30.dp).padding(4.dp).graphicsLayer {
+                        scaleX = press.value * (1f + .06f * selected.value)
+                        scaleY = scaleX
+                        translationY = -2.dp.toPx() * selected.value
+                    },
+                    tint = if (active) fg else muted,
+                )
+                Label(name, if (active) fg else muted, 11, active)
+                Spacer(Modifier.padding(top = 4.dp).size(20.dp, 2.dp)
+                    .graphicsLayer { alpha = selected.value; scaleX = selected.value }
+                    .background(fg, CircleShape))
             }
         }
     }

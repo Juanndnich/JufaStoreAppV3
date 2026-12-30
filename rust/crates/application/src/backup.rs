@@ -1,6 +1,27 @@
 //! A portable backup replays original commands, never SQL supplied by a file.
 use super::*;
 use jufa_domain::share;
+
+// The old JSON may also contain PIN settings, pairing keys and unrelated modules.
+// Only the sale fields used by the read-only archive belong in the new journal.
+pub(super) fn archive_rows(source: &V) -> Result<V> {
+    let rows = source["salesTransactions"]
+        .as_array()
+        .ok_or("Arsip penjualan tidak lengkap")?;
+    let mut sales = Vec::new();
+    for row in rows.iter().filter(|row| row["saleType"] == "robux") {
+        let date = field(row, "saleDate")?;
+        day(date.get(..10).ok_or("Tanggal arsip tidak lengkap")?)?;
+        sales.push(json!({
+            "saleType":"robux", "saleDate":date, "robuxAmount":number(row, "robuxAmount")?,
+            "robloxUsername":row["robloxUsername"].as_str().unwrap_or("Robux"),
+            "paidAmount":row["paidAmount"].as_i64().unwrap_or(0),
+            "costAmount":row["costAmount"].as_i64().unwrap_or(0)
+        }));
+    }
+    Ok(json!({"salesTransactions":sales}))
+}
+
 pub(super) fn export(c: &Connection) -> Result<V> {
     let mut stmt = c
         .prepare("SELECT payload FROM operations ORDER BY seq")
@@ -10,7 +31,11 @@ pub(super) fn export(c: &Connection) -> Result<V> {
         .map_err(error)?;
     let mut log = vec![];
     for row in rows {
-        log.push(serde_json::from_str::<V>(&row.map_err(error)?).map_err(|_| "Log rusak")?)
+        let mut op = serde_json::from_str::<V>(&row.map_err(error)?).map_err(|_| "Log rusak")?;
+        if op["kind"] == "legacy" {
+            op["archive"] = archive_rows(&op["archive"])?;
+        }
+        log.push(op);
     }
     let out = json!({"app":"com.jufastore.app","format":1,"operations":log});
     if out.to_string().len() > 24 * 1024 * 1024 {
@@ -64,7 +89,10 @@ fn old(c: &Connection, v: &V, o: &V) -> Result<usize> {
         .as_str()
         .filter(|s| !s.trim().is_empty())
         .unwrap_or("Kasir");
-    apply(c, &json!({"kind":"legacy","token":"legacy","archive":v}))?;
+    apply(
+        c,
+        &json!({"kind":"legacy","token":"legacy","archive":archive_rows(v)?}),
+    )?;
     apply(
         c,
         &json!({"kind":"profile","token":"legacy-profile","store":store,"owner":owner,"rate":rate,"threshold":prefs["lowStockThreshold"].as_i64().unwrap_or(0),"phone":prefs["adminWhatsapp"].as_str().unwrap_or(""),"bio":prefs["profileBio"].as_str().unwrap_or(""),"font":"Inter","theme":"Gelap","alerts":true}),
@@ -135,7 +163,14 @@ pub(super) fn load(c: &Connection, o: &V) -> Result<V> {
         }
         let ops = v["operations"].as_array().ok_or("Catatan tidak lengkap")?;
         for (i, row) in ops.iter().enumerate() {
-            if apply(c, row)?["id"] != (i + 1) as i64 {
+            let clean;
+            let command = if row["kind"] == "legacy" {
+                clean = json!({"kind":"legacy","token":field(row,"token")?,"archive":archive_rows(&row["archive"])?});
+                &clean
+            } else {
+                row
+            };
+            if apply(c, command)?["id"] != (i + 1) as i64 {
                 return Err("ID cadangan ganda".into());
             }
         }

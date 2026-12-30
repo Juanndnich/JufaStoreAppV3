@@ -130,7 +130,7 @@ fun StockForm(vm: Store) {
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                vm.error = e.message.orEmpty()
+                vm.error = e.userMessage()
             }
         }
     }

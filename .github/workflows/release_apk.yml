@@ -159,8 +159,8 @@ jobs:
               exit 1
             fi
           fi
-          if [[ -z "$NOTES" && "$TAG" == v2.0.0 ]]; then
-            NOTES="Ekspor cadangan JSON sebelum memperbarui dari v1.3.1. Jangan hapus aplikasi. Perlu Android 8 atau lebih baru. Versi ini menghadirkan mesin Rust, dashboard baru, pencatatan selisih, riwayat terpadu, dan cadangan terenkripsi."
+          if [[ -z "$NOTES" && "$TAG" == v2.1.0 ]]; then
+            NOTES="Menu Semua halaman dan pencarian, navigasi lebih halus, Visend dengan input aktual, Gift in Game dengan rate sendiri, stok bersama dan laporan laba per jenis. Perbaikan privasi arsip dan notifikasi pembaruan. Cadangkan data sebelum memperbarui. Pasang tanpa menghapus aplikasi. Pengguna v1.3.1 perlu mengekspor JSON terlebih dahulu."
           fi
           printf '%s\n' "${NOTES:-Pembaruan Jufa Store $TAG}" > "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" "$apk" "$apk.sha256" --title "Jufa Store $TAG" --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest

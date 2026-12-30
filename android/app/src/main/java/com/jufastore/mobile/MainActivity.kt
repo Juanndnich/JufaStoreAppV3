@@ -26,7 +26,6 @@ import org.json.JSONObject
 
 class MainActivity : ComponentActivity() {
     private val store by viewModels<Store>()
-    private var away = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,16 +43,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations) away = android.os.SystemClock.elapsedRealtime()
+        if (!isChangingConfigurations) store.away = android.os.SystemClock.elapsedRealtime()
     }
 
     override fun onStart() {
         super.onStart()
         if (
-            away != 0L && android.os.SystemClock.elapsedRealtime() - away >= 60000 && store.unlocked
+            store.away != 0L && android.os.SystemClock.elapsedRealtime() - store.away >= 60000
         )
             store.lock()
-        away = 0L
+        store.away = 0L
+        if (store.unlocked && !store.isNew && !store.needsMigration) Updates.schedule(this)
     }
 }
 
@@ -120,7 +120,8 @@ fun Root(vm: Store) {
                                     IconButton(onClick = { vm.back() }) {
                                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Kembali")
                                     }
-                                Title(vm.page, if (top) 25 else 20)
+                                Box(Modifier.weight(1f)) { Title(vm.page, if (top) 25 else 20) }
+                                if (top) MenuButton(vm)
                             }
                         }
                         when (vm.page) {
@@ -130,10 +131,15 @@ fun Root(vm: Store) {
                             "Pakai pribadi" -> StockForm(vm)
                             "Detail batch" -> Batch(vm)
                             "Hitung",
+                            "Visend",
+                            "Gift in Game",
+                            "Cari rate",
+                            "Anggaran",
                             "Catat penjualan" -> Sale(vm)
+                            "Semua halaman" -> AllPages(vm)
                             "Riwayat" -> History(vm)
                             "Detail transaksi" -> Detail(vm)
-                            "Laporan" -> Report(vm)
+                            "Laporan", "Laba per jenis" -> Report(vm)
                             "Profil" -> Profile(vm)
                             "Notifikasi" -> Notifications(vm)
                             "Cadangan data" -> Backup(vm)

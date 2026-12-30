@@ -60,10 +60,10 @@ fun SavedMark() {
 fun Modifier.pageEntrance(): Modifier {
     if (!ValueAnimator.areAnimatorsEnabled()) return this
     val motion = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { motion.animateTo(1f, tween(240, easing = LinearOutSlowInEasing)) }
+    LaunchedEffect(Unit) { motion.animateTo(1f, tween(225, easing = LinearOutSlowInEasing)) }
     return graphicsLayer {
-        alpha = motion.value
-        translationY = 12.dp.toPx() * (1f - motion.value)
+        alpha = .38f + .62f * motion.value
+        translationY = 8.dp.toPx() * (1f - motion.value)
     }
 }
 
@@ -84,8 +84,11 @@ fun LaunchScreen(vm: Store) {
     val motionEnabled = ValueAnimator.areAnimatorsEnabled()
     val intro = remember { Animatable(if (motionEnabled) 0f else 1f) }
     val exit = remember { Animatable(1f) }
+    val loading = animateFloatAsState(
+        if (vm.ready) 1f else .76f, tween(150), label = "Memulai"
+    )
     LaunchedEffect(Unit) {
-        if (motionEnabled) intro.animateTo(1f, tween(1050, easing = LinearEasing))
+        if (motionEnabled) intro.animateTo(1f, tween(850, easing = LinearEasing))
         snapshotFlow { vm.ready }
             .collect { ready ->
                 if (ready && vm.page == "Splash") {
@@ -165,7 +168,9 @@ fun LaunchScreen(vm: Store) {
                 )
                 Column(
                     Modifier.align(Alignment.TopCenter).offset(y = maxHeight * .54f).graphicsLayer {
-                        val t = ((intro.value - .23f) * 2.2f).coerceIn(0f, 1f)
+                        val t = LinearOutSlowInEasing.transform(
+                            ((intro.value - .23f) * 2.2f).coerceIn(0f, 1f)
+                        )
                         alpha = t
                         translationY = (1 - t) * 10.dp.toPx()
                     },
@@ -185,7 +190,7 @@ fun LaunchScreen(vm: Store) {
                         Modifier.fillMaxSize()
                             .graphicsLayer {
                                 transformOrigin = TransformOrigin(0f, .5f)
-                                scaleX = intro.value * if (vm.ready) 1f else .76f
+                                scaleX = intro.value * loading.value
                             }
                             .background(Color.White, CircleShape)
                     )

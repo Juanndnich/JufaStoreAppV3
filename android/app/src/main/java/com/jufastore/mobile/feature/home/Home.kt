@@ -36,8 +36,14 @@ fun Home(vm: Store) {
             Label("Halo, " + p.optString("owner"))
             Title(p.optString("store"))
         }
+        MenuButton(vm)
         IconButton(onClick = { vm.go("Notifikasi") }) {
             Icon(Icons.Default.Notifications, "Notifikasi", tint = if (vm.low) warn else fg)
+        }
+    }
+    if (Updates.enabled(vm.context) && !Alerts.permitted(vm.context, 2)) {
+        Panel({ vm.go("Pembaruan") }) {
+            PairLine("Notifikasi pembaruan", "Aktifkan  ›", warn)
         }
     }
     Hero(
@@ -130,7 +136,7 @@ fun Home(vm: Store) {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            vm.error = e.message.orEmpty()
+            vm.error = e.userMessage()
         }
     }
     if (latest.isEmpty()) Label("Belum ada transaksi. Atur rate jual dan tambahkan stok pertama.")

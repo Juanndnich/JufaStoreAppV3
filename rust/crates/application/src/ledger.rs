@@ -63,12 +63,16 @@ pub(super) fn quote(c: &Connection, o: &V) -> Result<V> {
     let q = number(o, "qty")?;
     let expected = invoice(o)?;
     let cash = number(o, "cash")?;
-    let (_, cost, stock) = allocate(c, d, q, cash)?;
+    let (parts, cost, stock) = allocate(c, d, q, cash)?;
     if stock < q {
         return Ok(json!({"stock":stock,"short":q-stock,"expected":expected}));
     }
+    let batches: Vec<_> = parts
+        .iter()
+        .map(|p| json!({"id":p.batch,"qty":p.qty,"cost":p.cost}))
+        .collect();
     Ok(
-        json!({"stock":stock,"left":stock-q,"cost":cost,"expected":expected,"profit":cash-cost,"short":0,"diff":cash-expected,"extra":q-number(o,"ordered")?}),
+        json!({"stock":stock,"left":stock-q,"cost":cost,"expected":expected,"profit":cash-cost,"short":0,"diff":cash-expected,"extra":q-number(o,"ordered")?,"batches":batches}),
     )
 }
 pub(super) fn post(c: &Connection, o: &V, id: i64, kind: &str) -> Result<()> {
@@ -126,6 +130,19 @@ pub(super) fn post(c: &Connection, o: &V, id: i64, kind: &str) -> Result<()> {
             let sent = number(o, "qty")?;
             qty = -sent;
             if kind == "sale" {
+                match o.get("channel") {
+                    None => (),
+                    Some(v) if v == "visend" => (),
+                    Some(v) if v == "gig" => {
+                        if field(o, "game")?.is_empty()
+                            || field(o, "item")?.is_empty()
+                            || field(o, "recipient")?.is_empty()
+                        {
+                            return Err("Lengkapi game, item dan penerima hadiah".into());
+                        }
+                    }
+                    _ => return Err("Jenis penjualan tidak dikenal".into()),
+                }
                 ordered = number(o, "ordered")?;
                 rate = number(o, "rate")?;
                 cash = number(o, "cash")?;

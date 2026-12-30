@@ -20,14 +20,18 @@ import org.json.JSONObject
 
 @Composable
 fun Sale(vm: Store) {
-    val calc = vm.page == "Hitung"
+    val gig = vm.page == "Gift in Game"
+    val visend = vm.page == "Visend"
     val tabs = listOf("Tagihan", "Cari rate", "Anggaran")
-    var mode by remember { mutableStateOf(tabs[0]) }
+    val calc = vm.page == "Hitung" || vm.page in tabs
+    var mode by remember { mutableStateOf(if (vm.page in tabs) vm.page else tabs[0]) }
     var qty by remember { mutableStateOf("") }
     var cash by remember { mutableStateOf("") }
     var rate by remember {
-        mutableStateOf(vm.profile.n("rate").takeIf { it > 0 }?.rateText().orEmpty())
+        mutableStateOf(if (gig) "" else vm.profile.n("rate").takeIf { it > 0 }?.rateText().orEmpty())
     }
+    var game by remember { mutableStateOf("") }
+    var item by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(now()) }
     var adjust by remember { mutableStateOf(false) }
@@ -66,16 +70,22 @@ fun Sale(vm: Store) {
                     "ordered" to result.n("qty"),
                     "rate" to result.n("rate"),
                     "qty" to
-                        if (adjust && delivered.isNotBlank()) delivered.num() else result.n("qty"),
+                        if ((visend || adjust) && delivered.isNotBlank()) delivered.num()
+                        else result.n("qty"),
                     "cash" to if (adjust && paid.isNotBlank()) paid.num() else result.n("cash"),
                 )
             if (mode == tabs[1]) req.put("invoice", result.n("cash"))
+            if (gig || visend) req.put("channel", if (gig) "gig" else "visend")
+            if (visend && delivered.isBlank()) {
+                quote = obj("expected" to result.n("cash"))
+                return@LaunchedEffect
+            }
             quote = vm.call(req).put("leftCash", result.n("left"))
             draft = req
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            issue = e.message.orEmpty()
+            issue = e.userMessage()
         }
     }
     if (receipt != 0L) {
@@ -97,12 +107,19 @@ fun Sale(vm: Store) {
             date,
             vm.profile.optString("store"),
             quote.n("expected"),
+            draft,
         )
         Action("Kembali ke Beranda") { vm.home() }
         return
     }
     androidx.activity.compose.BackHandler(enabled = review && !vm.busy) { review = false }
     if (!review) {
+        if (!gig && !visend) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.weight(1f)) { Action("Visend", false) { vm.go("Visend") } }
+                Box(Modifier.weight(1f)) { Action("Gift in Game", false) { vm.go("Gift in Game") } }
+            }
+        } else PairLine("Stok bersama", vm.stock.rx())
         if (calc)
             Segments(tabs, mode) {
                 mode = it
@@ -111,13 +128,19 @@ fun Sale(vm: Store) {
                 delivered = ""
                 note = ""
             }
-        if (mode != tabs[2]) Field("Jumlah dipesan (R$)", qty, true) { qty = it }
+        if (mode != tabs[2])
+            Field(if (gig) "Harga item (R$)" else "Jumlah dipesan (R$)", qty, true) { qty = it }
         if (mode != tabs[0])
             Field(if (mode == tabs[1]) "Total harga (Rp)" else "Anggaran (Rp)", cash, true) {
                 cash = it
             }
-        if (mode != tabs[1]) Field("Rate jual per Robux", rate, decimal = true) { rate = it }
-        if (!calc) Field("Akun Roblox (opsional)", name) { name = it }
+        if (mode != tabs[1])
+            Field(if (gig) "Rate GIG per Robux (Rp)" else "Rate jual per Robux", rate, decimal = true) { rate = it }
+        if (visend) {
+            Field("Robux aktual terpotong (R$)", delivered, true) { delivered = it }
+            if (delivered.isBlank()) Label("Isi jumlah yang terpotong untuk melihat modal dan laba.")
+        }
+        if (!calc && !gig) Field("Akun Roblox (opsional)", name) { name = it }
         if (!calc) DateField("Tanggal", date) { date = it }
         if (quote.length() > 0)
             Panel {
@@ -134,23 +157,24 @@ fun Sale(vm: Store) {
                     else -> {
                         Label("Total tagihan")
                         Title(quote.n("expected").rp(), 26)
+                        if (gig || visend) Label(qty + " R$ × Rp " + rate)
                     }
                 }
             }
         Panel({
             adjust = !adjust
             if (!adjust) {
-                delivered = ""
+                if (!visend) delivered = ""
                 paid = ""
                 note = ""
             }
         }) {
             PairLine("Penyesuaian", if (adjust) "Reset" else "Buka  ›")
-            Label("Selisih Robux, diskon, atau tambahan", size = 12)
+            Label(if (visend) "Diskon, tambahan, atau catatan" else "Selisih Robux, diskon, atau tambahan", size = 12)
         }
         androidx.compose.animation.AnimatedVisibility(visible = adjust) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Field("Robux dikirim", delivered, true) { delivered = it }
+                if (!visend) Field("Robux aktual terpotong", delivered, true) { delivered = it }
                 Field("Uang diterima (Rp)", paid, true) { paid = it }
                 Label("Kolom kosong mengikuti pesanan awal.")
                 Field("Catatan internal", note) { note = it }
@@ -158,11 +182,16 @@ fun Sale(vm: Store) {
         }
     } else {
         Title("Tinjau penjualan")
-        Field("Akun Roblox (opsional)", name) { name = it }
+        if (gig) {
+            Field("Nama game", game) { game = it }
+            Field("Item hadiah", item) { item = it }
+            Field("Akun penerima", name) { name = it }
+            Label("Simpan setelah hadiah berhasil dikirim.")
+        } else Field("Akun Roblox (opsional)", name) { name = it }
         Label(date)
     }
     if (issue.isNotEmpty()) Label(issue, danger)
-    if (quote.length() == 0) return
+    if (quote.length() == 0 || (visend && delivered.isBlank())) return
     if (quote.n("short") > 0) {
         Panel {
             PairLine("Stok tersedia", quote.n("stock").rx())
@@ -173,7 +202,7 @@ fun Sale(vm: Store) {
         return
     }
     Summary(quote, draft)
-    if (!review) Action(if (calc) "Catat ke penjualan" else "Tinjau penjualan") { review = true }
+    if (!review) Action(if (gig) "Catat penjualan GIG" else if (calc) "Catat ke penjualan" else "Tinjau penjualan") { review = true }
     else {
         val profit = quote.n("profit")
         val title =
@@ -182,10 +211,12 @@ fun Sale(vm: Store) {
                 quote.n("extra") != 0L -> "Konfirmasi dan simpan " + draft.n("qty").rx()
                 else -> "Simpan penjualan"
             }
-        Action(title, enabled = !vm.busy) {
+        val complete = !gig || (game.isNotBlank() && item.isNotBlank() && name.isNotBlank())
+        Action(title, enabled = !vm.busy && complete) {
+            if (gig) draft.put("game", game.trim()).put("item", item.trim()).put("recipient", name.trim())
             draft
                 .put("kind", "sale")
-                .put("label", name.ifBlank { "Penjualan Robux" })
+                .put("label", if (gig) item.trim() else name.ifBlank { if (visend) "Visend" else "Penjualan Robux" })
                 .put("note", note)
                 .put("confirmed", true)
                 .put("quotedCost", quote.n("cost"))
@@ -199,14 +230,26 @@ fun Sale(vm: Store) {
 @Composable
 fun Summary(q: JSONObject, draft: JSONObject, saved: Boolean = false) {
     val profit = q.n("profit")
+    var showBatches by remember { mutableStateOf(false) }
     Panel {
         PairLine("Dipesan", draft.n("ordered").rx())
-        PairLine("Dikirim", draft.n("qty").rx())
+        PairLine("Robux terpotong", draft.n("qty").rx())
         if (q.n("extra") != 0L) PairLine("Selisih Robux", q.n("extra").rx(), warn)
         PairLine("Tagihan awal", q.n("expected").rp())
         if (q.n("diff") != 0L) PairLine("Selisih harga", q.n("diff").rp(), warn)
         PairLine("Uang diterima", draft.n("cash").rp())
-        PairLine("Modal FIFO", q.n("cost").rp())
+        TextButton(onClick = { showBatches = !showBatches }) {
+            PairLine(if (showBatches) "Modal FIFO  ⌃" else "Modal FIFO  ⌄", q.n("cost").rp())
+        }
+        androidx.compose.animation.AnimatedVisibility(visible = showBatches) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                q.rows("batches").forEach { batch ->
+                    PairLine("Batch #${batch.n("id")}  /  ${batch.n("qty").rx()}", batch.n("cost").rp())
+                }
+            }
+        }
+        if (draft.n("cash") > 0)
+            PairLine("Margin", String.format(Locale.forLanguageTag("id-ID"), "%.2f%%", 100.0 * profit / draft.n("cash")))
         PairLine("Sisa stok", q.n("left").rx())
         HorizontalDivider(color = muted.copy(alpha = .22f))
         PairLine(
@@ -215,20 +258,29 @@ fun Summary(q: JSONObject, draft: JSONObject, saved: Boolean = false) {
             if (profit < 0) danger else fg,
         )
     }
-    if (!saved && q.n("extra") < 0) Label("Pastikan pelanggan menyetujui jumlah baru.", warn)
+    if (!saved && q.n("extra") != 0L)
+        Label("Stok berkurang sesuai pemakaian aktual. Periksa selisih sebelum menyimpan.", warn)
     if (!saved && profit < 0)
         Label("Uang diterima di bawah modal. Periksa kembali jumlah yang dikirim.", danger)
 }
 
 @Composable
-fun ShareReceipt(id: Long, qty: Long, cash: Long, day: String, store: String, expected: Long) {
+fun ShareReceipt(id: Long, qty: Long, cash: Long, day: String, store: String, expected: Long, sale: JSONObject) {
     val ctx = LocalContext.current
     Action("Bagikan struk pelanggan", false) {
         val text =
             buildList {
                     add(store)
                     add("JS-" + id + "   /   " + day)
-                    add("Robux dikirim   " + qty.rx())
+                    when (sale.optString("channel")) {
+                        "gig" -> {
+                            add("Gift in Game   " + sale.optString("game"))
+                            add(sale.optString("item") + "   /   " + sale.optString("recipient"))
+                            add("Harga item   " + sale.n("ordered").rx())
+                        }
+                        "visend" -> add("Pesanan Visend   " + sale.n("ordered").rx())
+                        else -> add("Robux dikirim   " + qty.rx())
+                    }
                     if (cash != expected) {
                         add("Harga awal   " + expected.rp())
                         add(

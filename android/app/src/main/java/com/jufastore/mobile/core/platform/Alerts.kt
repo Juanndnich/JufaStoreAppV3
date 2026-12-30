@@ -7,6 +7,15 @@ import android.content.pm.PackageManager
 import android.os.Build
 
 object Alerts {
+    fun permitted(ctx: Context, id: Int): Boolean {
+        val manager = ctx.getSystemService(NotificationManager::class.java)
+        return (Build.VERSION.SDK_INT < 33 ||
+            ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") ==
+                PackageManager.PERMISSION_GRANTED) &&
+            manager.areNotificationsEnabled() &&
+            manager.getNotificationChannel("jufa-$id")?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     fun stock(ctx: Context, qty: Long) =
         send(
             ctx,
@@ -23,7 +32,7 @@ object Alerts {
         )
             return false
         val nm = ctx.getSystemService(NotificationManager::class.java)
-        if (!nm.areNotificationsEnabled()) return false
+        if (!permitted(ctx, id)) return false
         val channel = "jufa-$id"
         nm.createNotificationChannel(
             NotificationChannel(
@@ -47,6 +56,7 @@ object Alerts {
         nm.notify(
             id,
             Notification.Builder(ctx, channel)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setSmallIcon(android.R.drawable.stat_notify_more)
                 .setContentTitle(title)
                 .setContentText(body)

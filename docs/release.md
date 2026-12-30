@@ -6,9 +6,9 @@
 | --- | --- |
 | Repositori asal | Juanndnich/JufaStoreAppV3 |
 | Paket | com.jufastore.app |
-| Versi acuan | [v1.3.1](https://github.com/Juanndnich/JufaStoreAppV3/releases/tag/v1.3.1) dengan kode versi 5 |
+| Versi acuan | [v2.0.0](https://github.com/Juanndnich/JufaStoreAppV3/releases/tag/v2.0.0) dengan kode versi 6 |
 | Sertifikat SHA-256 | `b5688758f2281661f8e0cea29ab025dbfb79c9f290fbad81d8caaf01fe06e3f8` |
-| Versi baru | 2.0.0 dengan kode versi 6 |
+| Versi baru | 2.1.0 dengan kode versi 7 |
 | Sistem Android | API 26 ke atas, target API 36 |
 
 Gunakan repositori asal agar aplikasi tetap mendapatkan pembaruan dari alamat yang sama. Pertahankan keempat GitHub Secrets yang sudah digunakan untuk v1.3.1, yaitu `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` dan `KEY_PASSWORD`. Jangan memasukkan keystore, kata sandi atau file signing ke Git. Sidik jari publik dipakai untuk membandingkan sertifikat. Penandatanganan memerlukan kunci privat yang sesuai.
@@ -16,14 +16,22 @@ Gunakan repositori asal agar aplikasi tetap mendapatkan pembaruan dari alamat ya
 ## Membangun APK di GitHub
 
 1. Sinkronkan isi folder proyek ke akar repositori lama, termasuk `.github/workflows/release_apk.yml`. Ganti pohon sumber Flutter lama. Pastikan hanya ada satu workflow penerbitan APK dan jangan menumpuk folder Android lama dengan yang baru.
-2. Di GitHub, buka **Actions → Jufa Store Android → Run workflow** pada cabang utama. Biarkan opsi publikasi kosong untuk mendapatkan APK produksi bertanda tangan sebagai artefak. Hasil untuk versi ini bernama `jufa-store-v2.0.0.apk`, disertai file `.sha256`.
+2. Di GitHub, buka **Actions → Jufa Store Android → Run workflow** pada cabang utama. Biarkan opsi publikasi kosong untuk mendapatkan APK produksi bertanda tangan sebagai artefak. Hasil untuk versi ini bernama `jufa-store-v2.1.0.apk`, disertai file `.sha256`.
 3. Periksa pemasangan di HP cadangan yang berisi salinan data v1.3.1. Ikuti daftar pemeriksaan di bawah sebelum mendistribusikan pembaruan.
-4. Untuk menerbitkan, jalankan workflow yang sama pada commit yang sudah diperiksa dengan opsi publikasi aktif dan isi catatan rilis. Jalur lain adalah mendorong tag `v2.0.0` pada commit tersebut. Pilih satu jalur saja. Tag versi memicu penerbitan otomatis.
+4. Untuk menerbitkan, jalankan workflow yang sama pada commit yang sudah diperiksa dengan opsi publikasi aktif dan isi catatan rilis. Jalur lain adalah mendorong tag `v2.1.0` pada commit tersebut. Pilih satu jalur saja. Tag versi memicu penerbitan otomatis.
 5. Untuk rilis berikutnya, naikkan `versionName` serta `versionCode` di `android/app/build.gradle.kts`. Pastikan nomor versi lebih besar dari rilis terakhir.
 
 Build menjalankan pengujian Rust, menghasilkan penghubung UniFFI, menyiapkan tiga ABI dan menjalankan lint Android. Pull request tidak mendapat kunci penandatanganan. Workflow berhenti jika kunci tidak tersedia, sertifikat tidak sesuai, nama paket berubah, APK dapat di-debug, atau pustaka native tidak lengkap. Sebelum publikasi, workflow membandingkan tag dan kode versi dengan APK rilis terakhir.
 
 Pemeriksaan pembaruan otomatis dijadwalkan saat aplikasi dibuka dan secara berkala tiap 12 jam jika jaringan tersedia. Pemeriksaan manual tersedia di menu Pembaruan. Aplikasi memeriksa alamat aset, ukuran, SHA-256, paket, versi, sertifikat dan dukungan prosesor. Pemasangan mengikuti konfirmasi Android.
+
+## Menguji pembaruan dari v2.0.0 di HP
+
+1. Catat saldo dan riwayat, lalu simpan cadangan terenkripsi dari Profil. Pastikan versi terpasang masih 2.0.0, tombol Periksa otomatis aktif dan notifikasi Jufa Store diizinkan di pengaturan Android.
+2. Setelah rilis terbit, sambungkan internet lalu buka aplikasi dan masukkan PIN. Versi 2.0.0 menjadwalkan pemeriksaan saat dibuka bila pemeriksaan terakhir sudah lewat enam jam dan secara berkala tiap 12 jam. Waktu eksekusi bergantung pada Android. Untuk menguji notifikasi otomatis, tunggu pemberitahuan sebelum menekan tombol pemeriksaan manual.
+3. Ketuk notifikasi. Di halaman Pembaruan v2.0.0, pilih Periksa pembaruan lalu Unduh dan pasang. Jika diminta, izinkan pemasangan dari Jufa Store, kembali dan ketuk lagi. Konfirmasi pemasangan di Android. Jangan hapus aplikasi.
+4. Masuk dengan PIN yang sama. Cocokkan versi 2.1.0, stok, riwayat, profil dan modal. Uji pencarian lewat menu utama. Pembaruan ini tetap memakai database v2.0.0. Tidak perlu memulihkan cadangan jika data sudah sesuai.
+5. Untuk menguji dua jenis transaksi, gunakan data uji terpisah dari toko produksi. Urutan pembelian 300 R$ × Rp100, 60 R$ × Rp70 dan 640 R$ × Rp85 menghasilkan modal Rp88.600. Catat pesanan Visend 280 R$ pada Rp150 dengan pemakaian 300 R$, lalu GIG 90 R$ pada Rp90. Harapkan saldo 610 R$, laba kotor Rp13.350 dan nilai stok Rp51.850.
 
 ## Memperbarui dari v1.3.1
 

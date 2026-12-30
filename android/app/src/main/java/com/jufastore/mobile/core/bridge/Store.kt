@@ -72,6 +72,7 @@ class Store(val context: Application) : AndroidViewModel(context) {
     var error by mutableStateOf("")
     var busy by mutableStateOf(false)
     var unlocked by mutableStateOf(false)
+    var away = 0L
     var pendingPage by mutableStateOf("")
     private var hasLegacy by mutableStateOf(false)
     private val migration =
@@ -118,6 +119,7 @@ class Store(val context: Application) : AndroidViewModel(context) {
     private var stack = mutableListOf<String>()
 
     fun go(dest: String) {
+        if (!unlocked || needsMigration || isNew) return
         if (dest == "Beranda") month = YearMonth.now()
         if (dest in tabs) stack.clear() else if (page != dest) stack.add(page)
         page = dest
@@ -136,10 +138,11 @@ class Store(val context: Application) : AndroidViewModel(context) {
     }
 
     fun lock() {
-        if (auth.exists) {
+        if (auth.exists && (page != "Splash" || ready)) {
             stack.clear()
             unlocked = false
             selected = JSONObject()
+            error = ""
             search = ""
             filter = ""
             month = YearMonth.now()
@@ -167,7 +170,7 @@ class Store(val context: Application) : AndroidViewModel(context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message?.take(240) ?: "Operasi gagal. Coba lagi."
+                error = e.userMessage()
             } finally {
                 busy = false
                 openPending()
@@ -229,6 +232,17 @@ class Store(val context: Application) : AndroidViewModel(context) {
         val oldStock = stock
         refresh()
         if (unlocked && page == origin) onDone(result.n("id"))
-        if (low && (!oldLow || oldStock > 0 && stock == 0L)) Alerts.stock(context, stock)
+        if (low && (!oldLow || oldStock > 0 && stock == 0L))
+            runCatching { Alerts.stock(context, stock) }
     }
+}
+
+// Avoid displaying provider paths, raw JSON or signed download URLs in dialogs.
+fun Exception.userMessage(): String = when (this) {
+    is java.io.IOException -> "Koneksi atau akses berkas gagal. Periksa jaringan dan izin."
+    is SecurityException -> "Akses ditolak. Periksa izin aplikasi."
+    is IllegalArgumentException, is IllegalStateException ->
+        message?.takeIf { !it.contains("://") && !it.contains("/data/") }?.take(200)
+            ?: "Periksa data dan coba kembali."
+    else -> "Operasi gagal. Coba kembali."
 }
